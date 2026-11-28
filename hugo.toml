@@ -9,6 +9,14 @@
   # 'advertisePingback = false' opts out of the pingback link.
   endpoint = 'https://static.projektemacher.org/services/webmentions/webmention.php'
 
+[params.oai]
+  # OAI-PMH 2.0 endpoint (see the theme's 'services/oai/README.md').
+  # When set, the endpoint is advertised in the document head and the
+  # site exposes an 'oai-data' output format with the JSON snapshot
+  # the PHP dispatcher reads (pull mode: fetched over HTTP, cached) -
+  # see 'layouts/home.oai-data.json'.
+  endpoint = 'https://static.projektemacher.org/services/oai/oai.php'
+
 [mediaTypes."application/linkset+json"]
   # W3C linkset (https://www.w3.org/TR/linkset/) - the theme registers the
   # format only; the site enables it via 'outputs' and provides the page
@@ -67,6 +75,18 @@
     isPlainText = true
     isHTML = false
     baseName = "codemeta"
+    notAlternative = true
+
+  [outputFormats.oai-data]
+    # JSON snapshot of the OAI-PMH repository (records, sets, repository
+    # metadata). The theme's PHP dispatcher ('services/oai/oai.php')
+    # pulls this file over HTTP and renders live OAI-PMH 2.0 XML from
+    # it, so the site itself stays 100% static - see
+    # 'services/oai/README.md'.
+    mediaType = "application/json"
+    baseName = "oai"
+    isPlainText = true
+    isHTML = false
     notAlternative = true
 
 [module]
