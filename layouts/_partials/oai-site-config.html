@@ -1,0 +1,24 @@
+{{- /*
+  OAI snapshot hook (theme default, overridable per site).
+
+  The generic `home.oai-data.json` calls this partial with the home page
+  as context and merges the returned dict into its config. Returning
+  nothing (this file's default) means the generic behaviour applies,
+  which is correct for a small single-section site: posts are
+  `Section == "post"`, one set (`all`), identifiers `oai:projektemacher.org:<slug>`.
+
+  Sites with a multi-blog layout replace this partial in their own
+  `layouts/_partials/oai-site-config.html` and return e.g.:
+
+    {
+      "identifierPrefix": "oai:projektemacher.org",
+      "posts": <already-filtered page slice>,
+      "sets":  <slice of dicts {setSpec, setName, slug, description?}>,
+      "recordFor": <callable marker — reserved; see home.oai-data.json>,
+      "repository": <overrides for repository object>
+    }
+
+  `posts` — when set — replaces the default RegularPages selection
+  (after which the template still prunes to has-manifest posts).
+*/ -}}
+{{- return dict -}}

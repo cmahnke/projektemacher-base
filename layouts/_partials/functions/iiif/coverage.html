@@ -1,0 +1,50 @@
+{{- /*
+  Extracts post-level coverage for BOTH the IIIF manifest `metadata[]`
+  and OAI Dublin Core `dc:coverage`. Single implementation shared via a
+  dict-returning partial `{places, years, addresses, coordinates}`:
+
+    places:       [string]               // place-tag term titles (current lang)
+    years:        [string]               // place-term `params.year` values
+    addresses:    [string]               // `.Params.address` scalar (1-elem slice or empty)
+    coordinates:  ["lon, lat"]|empty    // Point geometries only (GeoJSON order)
+
+  Guard: `.Kind != "page"` returns an empty dict (sections stay untouched,
+  matching `iiif/3/metadata-place.json`).
+
+  Consumers: `iiif/3/metadata-place.json` (IIIF language-map labels,
+  built locally) and the OAI snapshot (`home.oai-data.json`, flattened
+  strings) call this partial first and render per their format.
+*/ -}}
+{{- $empty := dict "places" (slice) "years" (slice) "addresses" (slice) "coordinates" (slice) -}}
+{{- if ne .Kind "page" -}}
+  {{- return $empty -}}
+{{- end -}}
+{{- $places := slice -}}
+{{- $years := slice -}}
+{{- range $term := .GetTerms "tags" -}}
+  {{- if eq $term.Params.itemType "place" -}}
+    {{- $places = $places | append (printf "%v" $term.Title) -}}
+    {{- with $term.Params.year -}}
+      {{- $years = $years | append (printf "%v" .) -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- $addresses := slice -}}
+{{- with .Params.address -}}
+  {{- $addresses = $addresses | append (printf "%v" .) -}}
+{{- end -}}
+{{- $coordinates := slice -}}
+{{- with .Params.geojson -}}
+  {{- $geometryType := "Point" -}}
+  {{- with index . "type" -}}
+    {{- $geometryType = . -}}
+  {{- end -}}
+  {{- if eq $geometryType "Point" -}}
+    {{- with index . "coordinates" -}}
+      {{- if and (ge (len .) 2) -}}
+        {{- $coordinates = $coordinates | append (printf "%v, %v" (index . 0) (index . 1)) -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- return (dict "places" $places "years" $years "addresses" $addresses "coordinates" $coordinates) -}}

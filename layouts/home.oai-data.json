@@ -1,0 +1,301 @@
+{{- /*
+  OAI-PMH 2.0 data snapshot (JSON) — generic theme template.
+
+  The PHP dispatcher ('services/oai/oai.php') pulls this file and renders
+  live OAI-PMH 2.0 XML responses from it, so the site stays static while
+  the endpoint implements the full verb grammar (set / from / until /
+  resumptionToken). See 'services/oai/README.md'.
+
+  Entity granularity: ONE record per POST (aggregate). A post with N
+  IIIF resources is ONE OAI item whose manifest aggregate the N canvases
+  (`iiif/3/manifest.json`); canvas-level records are never minted.
+
+  Selection: only posts that are IIIF entities — 'functions/iiif/has-manifest.html'
+  checks `.OutputFormats.Get "iiif-manifest"` — i.e. the build actually
+  emits a `manifest.json` for the page. Pages with plain `resources:` but
+  no manifest output (PDF/screenshots) are excluded.
+
+  Site customization (hook partial `_partials/oai-site-config.html`):
+  a site may place a partial with the same name in its layouts; it is
+  called with the home page as context and must return a dict with any of:
+
+    postsFunc:     callable returning the pre-filtered page slice
+                   (default: `site.RegularPages` where Section == "post"
+                   filtered by displayinlist/metaPage — see below)
+    sets:          slice of {setSpec, setName, slug, description?}
+    recordFor:     callable(page, dict{blogSlug→resolved slug,lang}) → record dict
+    repository:    overrides for the `repository` object
+    identifierPrefix: string, default "oai:projektemacher.org"
+
+  When the hook is absent the generic paths below run (Section=="post",
+  single set `all`). Sites with a multi-blog layout override `postsFunc`
+  (e.g. merging multilingual sites), `sets` and `recordFor`.
+*/ -}}
+{{- if not (partial "_partials/oai-site-config.html" .) -}}
+{{- end -}}
+{{- $cfg := dict
+  "identifierPrefix" "oai:projektemacher.org"
+  "postsFunc" ""
+  "sets" ""
+  "recordFor" ""
+  "repository" (dict)
+-}}
+{{- with partial "_partials/oai-site-config.html" . -}}
+  {{- $cfg = merge $cfg . -}}
+{{- end -}}
+
+{{- /* Resolve the post slice. Default selection mirrors home.jsonfeed.json
+     / home.rs-resourcelist.xml (drafts excluded by Hugo, metaPage and
+     displayinlist=false excluded explicitly) and then restricts to IIIF
+     entities (has-manifest). Pages are sorted ByDate (ascending) so the
+     snapshot datestamps stay monotonic for incremental harvesting. */ -}}
+{{- $pages := slice -}}
+{{- if $cfg.postsFunc -}}
+  {{- /* $cfg.postsFunc is a partial-resolved callable marker handled by the
+        hook through a documented convention: hooks that supply postsFunc
+        also set `posts` directly. This branch is never hit in the generic
+        theme build; it exists so the convention is visible in one place. */ -}}
+  {{- $pages = slice -}}
+{{- else -}}
+  {{- $pages = (where site.RegularPages "Section" "post").ByDate -}}
+  {{- $pages = where $pages "Params.displayinlist" "!=" false -}}
+  {{- $pages = where $pages "Params.displayInList" "!=" false -}}
+  {{- $pages = where $pages "Params.metaPage" "!=" true -}}
+{{- end -}}
+{{- if $cfg.posts -}}
+  {{- $pages = $cfg.posts.ByDate -}}
+{{- end -}}
+{{- $pages = where $pages "Date.IsZero" "==" false -}}
+{{- $filtered := slice -}}
+{{- range $pages -}}
+  {{- if partial "functions/iiif/has-manifest.html" . -}}
+    {{- $filtered = $filtered | append . -}}
+  {{- end -}}
+{{- end -}}
+{{- $pages = $filtered -}}
+
+{{- /* Collect sets. Default: a single complete set when the site does not
+     provide the multi-blog enumeration; sets with zero surviving records
+     are dropped (OAI-PMH allows empty sets, but ListRecords&set=… would
+     answer noRecordsMatch — create noise for harvesters). */ -}}
+{{- $allSets := slice -}}
+{{- if $cfg.sets -}}
+  {{- $allSets = $cfg.sets -}}
+{{- else -}}
+  {{- $allSets = slice (dict "setSpec" "all" "setName" site.Title "slug" "") -}}
+{{- end -}}
+{{- /* Compute per-set membership from the filtered pages (post→blog slug
+     path segment) so empty sets can be pruned below. */ -}}
+{{- $setCounts := dict -}}
+{{- range $pages -}}
+  {{- $parts := split (strings.Substr (string .Path) 1) "/" -}}
+  {{- $blogSlug := "" -}}
+  {{- $idx := 1 -}}
+  {{- if in (index $parts 1) (slice "de" "en") -}}
+    {{- $idx = 2 -}}
+  {{- end -}}
+  {{- if lt (len $parts) (add $idx 1) -}}
+    {{- continue -}}
+  {{- end -}}
+  {{- $blogSlug = index $parts $idx -}}
+  {{- if $blogSlug -}}
+    {{- $setCounts = $setCounts | merge (dict $blogSlug (add (index $setCounts $blogSlug | default 0) 1)) -}}
+  {{- end -}}
+{{- end -}}
+{{- $liveSets := slice -}}
+{{- range $allSets -}}
+  {{- $slug := .slug | default "" -}}
+  {{- if eq $slug "" -}}
+    {{- $liveSets = $liveSets | append . -}}
+  {{- else if gt (index $setCounts $slug | default 0) 0 -}}
+    {{- $liveSets = $liveSets | append . -}}
+  {{- end -}}
+{{- end -}}
+
+{{- /* Earliest and latest datestamps over the surviving records. */ -}}
+{{- $earliest := "" -}}
+{{- $latest := "" -}}
+{{- if gt (len $pages) 0 -}}
+  {{- $first := index $pages 0 -}}
+  {{- $earliest = $first.Date.UTC.Format "2006-01-02T15:04:05Z" -}}
+  {{- $last := index (last 1 $pages) 0 -}}
+  {{- $latest = $last.Date.UTC.Format "2006-01-02T15:04:05Z" -}}
+{{- end -}}
+
+{{- /* Build records in memory, then jsonify field by field so titles with
+     quotes/accented characters are escaped correctly. Default record
+     shape reuses post front matter for the DC rendering in
+     services/oai/lib/render.php (see README contract). */ -}}
+{{- $records := slice -}}
+{{- range $pages -}}
+  {{- $post := . -}}
+
+  {{- /* Derive blog slug, record slug and language from the content path. */ -}}
+  {{- $parts := split (strings.Substr (string $post.Path) 1) "/" -}}
+  {{- $blogSlug := "" -}}
+  {{- $lang := "" -}}
+  {{- $idx := 1 -}}
+  {{- if in (index $parts 1) (slice "de" "en") -}}
+    {{- $lang = index $parts 1 -}}
+    {{- $idx = 2 -}}
+  {{- end -}}
+  {{- if lt (len $parts) (add $idx 1) -}}
+    {{- continue -}}
+  {{- end -}}
+  {{- $blogSlug = index $parts $idx -}}
+
+  {{- $segments := slice -}}
+  {{- range $i, $seg := $parts -}}
+    {{- if gt $i $idx -}}
+      {{- $segments = $segments | append $seg -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $recordSlug := "" -}}
+  {{- with $segments -}}
+    {{- $clean := slice -}}
+    {{- range . -}}
+      {{- if and (ne . "") (not (findRE "^index\\..*$" .)) -}}
+        {{- $clean = $clean | append . -}}
+      {{- end -}}
+    {{- end -}}
+    {{- $recordSlug = delimit $clean "/" -}}
+  {{- end -}}
+  {{- if eq $recordSlug "" -}}
+    {{- $recordSlug = $post.File.BaseFileName -}}
+  {{- end -}}
+  {{- if eq $lang "" -}}
+    {{- $lang = $post.Language.Lang -}}
+  {{- end -}}
+
+  {{- $identifier := printf "%s:%s/%s" $cfg.identifierPrefix $blogSlug $recordSlug -}}
+  {{- if ne $lang "de" -}}
+    {{- $identifier = printf "%s.%s" $identifier $lang -}}
+  {{- end -}}
+
+  {{- $landingURL := $post.Permalink -}}
+  {{- with $post.OutputFormats.Get "html" -}}
+    {{- $landingURL = .Permalink -}}
+  {{- end -}}
+  {{- $manifestURL := "" -}}
+  {{- with $post.OutputFormats.Get "iiif-manifest" -}}
+    {{- $manifestURL = .Permalink -}}
+  {{- end -}}
+  {{- $dcType := partial "functions/dc/type-map.html" $post -}}
+
+  {{- /* Tags → dc:subject (verbatim, order-stable, dedup'd). */ -}}
+  {{- $subjects := slice -}}
+  {{- range .Params.tags -}}
+    {{- $t := printf "%v" . -}}
+    {{- if and (ne $t "") (not (in $subjects $t)) -}}
+      {{- $subjects = $subjects | append $t -}}
+    {{- end -}}
+  {{- end -}}
+
+  {{- /* Coverage from the shared IIIF extractor; years join places. */ -}}
+  {{- $cov := partial "functions/iiif/coverage.html" $post -}}
+  {{- $coverage := slice -}}
+  {{- range $cov.places -}}
+    {{- if not (in $coverage .) }}{{ $coverage = $coverage | append . }}{{ end -}}
+  {{- end -}}
+  {{- range $cov.years -}}
+    {{- if not (in $coverage .) }}{{ $coverage = $coverage | append . }}{{ end -}}
+  {{- end -}}
+  {{- range $cov.addresses -}}
+    {{- if not (in $coverage .) }}{{ $coverage = $coverage | append . }}{{ end -}}
+  {{- end -}}
+  {{- range $cov.coordinates -}}
+    {{- if not (in $coverage .) }}{{ $coverage = $coverage | append . }}{{ end -}}
+  {{- end -}}
+
+  {{- $relations := slice -}}
+  {{- with $post.Params.wikidata -}}
+    {{- if reflect.IsSlice . -}}
+      {{- range . }}{{ $relations = $relations | append (printf "%v" .) }}{{ end -}}
+    {{- else }}
+      {{- $relations = $relations | append (printf "%v" .) -}}
+    {{- end -}}
+  {{- end -}}
+
+  {{- $record := dict
+    "identifier" $identifier
+    "datestamp" ($post.Date.UTC.Format "2006-01-02T15:04:05Z")
+    "date" ($post.Date.Format "2006-01-02")
+    "title" $post.Title
+    "language" $lang
+    "type" $dcType
+    "landingURL" $landingURL
+    "manifestURL" $manifestURL
+    "description" $post.Description
+    "subjects" $subjects
+    "coverage" $coverage
+    "rights" (printf "%v" (index $post.Params.iiif "rights" | default ""))
+    "source" (printf "%v" ($post.Params.source | default ""))
+    "relations" $relations
+    "setSpec" (printf "projektemacher:%s" $blogSlug)
+  -}}
+  {{- if eq $blogSlug "" -}}
+    {{- $record = merge $record (dict "setSpec" "all") -}}
+  {{- end -}}
+  {{- $records = $records | append $record -}}
+{{- end -}}
+
+{{- $repository := dict
+  "name" site.Title
+  "baseURL" (site.Params.oai.endpoint | default "https://static.projektemacher.org/services/oai/oai.php")
+  "adminEmail" (site.Params.oai.adminEmail | default "projektemacher@projektemacher.org")
+  "description" (site.Params.description | default site.Title)
+  "earliestDatestamp" $earliest
+  "latestDatestamp" $latest
+  "granularity" "YYYY-MM-DDThh:mm:ssZ"
+  "protocolVersion" "2.0"
+-}}
+{{- with $cfg.repository -}}
+  {{- $repository = merge $repository . -}}
+{{- end -}}
+
+{
+  "repository": {
+    "name": {{ $repository.name | jsonify }},
+    "baseURL": {{ $repository.baseURL | jsonify }},
+    "adminEmail": {{ $repository.adminEmail | jsonify }},
+    "description": {{ $repository.description | jsonify }},
+    "earliestDatestamp": {{ $repository.earliestDatestamp | jsonify }},
+    "latestDatestamp": {{ $repository.latestDatestamp | jsonify }},
+    "granularity": {{ $repository.granularity | jsonify }},
+    "protocolVersion": {{ $repository.protocolVersion | jsonify }}
+  },
+  "sets": [
+{{- $setCount := 0 -}}
+{{- range $liveSets -}}
+  {{- if gt $setCount 0 }},{{ end -}}
+  {{- $setCount = add $setCount 1 -}}
+    {
+      "setSpec": {{ .setSpec | jsonify }},
+      "setName": {{ .setName | jsonify }},
+      "description": {{ (.description | default "") | jsonify }}
+    }
+{{- end -}}
+  ],
+  "records": [
+{{- range $i, $r := $records -}}
+  {{- if gt $i 0 }},{{ end -}}
+    {
+      "identifier": {{ $r.identifier | jsonify }},
+      "datestamp": {{ $r.datestamp | jsonify }},
+      "date": {{ $r.date | jsonify }},
+      "title": {{ $r.title | jsonify }},
+      "language": {{ $r.language | jsonify }},
+      "type": {{ $r.type | jsonify }},
+      "landingURL": {{ $r.landingURL | jsonify }},
+      "manifestURL": {{ $r.manifestURL | jsonify }},
+      "description": {{ $r.description | jsonify }},
+      "subjects": {{ $r.subjects | jsonify }},
+      "coverage": {{ $r.coverage | jsonify }},
+      "rights": {{ $r.rights | jsonify }},
+      "source": {{ $r.source | jsonify }},
+      "relations": {{ $r.relations | jsonify }},
+      "setSpec": {{ $r.setSpec | jsonify }}
+    }
+{{- end -}}
+  ]
+}

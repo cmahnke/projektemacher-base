@@ -40,7 +40,15 @@ function oaiFetchUrl(string $url): ?string
     return $body;
 }
 
-/** Validates a decoded snapshot; returns it or null. */
+/** Validates and normalizes a decoded snapshot; returns it or null.
+ *
+ * Records are whitelisted to the keys the OAI DC renderer knows how to
+ * use: identifier/datestamp/setSpec (required), title/date/language/
+ * type/landingURL (core DC), plus manifestURL/description/subjects/
+ * coverage/rights/source (post-reuse DC, see render.php:oaiRenderRecord).
+ * Subjects/coverage/relations are normalized to string slices so a
+ * scalar value still validates.
+ */
 function oaiValidateData(mixed $decoded): ?array
 {
     if (!is_array($decoded)) {
@@ -49,11 +57,44 @@ function oaiValidateData(mixed $decoded): ?array
     if (!isset($decoded['repository'], $decoded['records']) || !is_array($decoded['records'])) {
         return null;
     }
-    foreach ($decoded['records'] as $record) {
+    $readableKeys = [
+        'identifier' => true, 'datestamp' => true, 'setSpec' => true,
+        'title' => true, 'date' => true, 'language' => true,
+        'type' => true, 'landingURL' => true, 'manifestURL' => true,
+        'description' => true, 'subjects' => true, 'coverage' => true,
+        'rights' => true, 'source' => true, 'relations' => true,
+    ];
+    foreach ($decoded['records'] as $i => $record) {
         if (!is_array($record)
             || !isset($record['identifier'], $record['datestamp'], $record['setSpec'])
         ) {
             return null;
+        }
+        foreach (array_keys($record) as $key) {
+            unset($decoded['records'][$i][$key]);
+            $decoded['records'][$i][$key] = $record[$key];
+        }
+        // Drop unknown keys, normalize list fields to string slices.
+        foreach (array_keys($decoded['records'][$i]) as $key) {
+            if (!isset($readableKeys[$key])) {
+                unset($decoded['records'][$i][$key]);
+            }
+        }
+        foreach (['subjects', 'coverage', 'relations'] as $listKey) {
+            if (!isset($decoded['records'][$i][$listKey])) {
+                continue;
+            }
+            $value = $decoded['records'][$i][$listKey];
+            if (is_string($value)) {
+                $decoded['records'][$i][$listKey] = [$value];
+            } elseif (is_array($value)) {
+                $decoded['records'][$i][$listKey] = array_values(array_map(
+                    static fn(mixed $v): string => (string) $v,
+                    $value
+                ));
+            } else {
+                return null;
+            }
         }
     }
     if (!isset($decoded['sets']) || !is_array($decoded['sets'])) {

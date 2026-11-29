@@ -1,0 +1,21 @@
+{{- printf "<?xml version=\"1.0\" encoding=\"utf-8\"?>" | safeHTML }}
+{{- /* ResourceSync Capability List (capability="capabilitylist", §9 of
+       ANSI/NISO Z39.99-2017) — per-section set. Enumerates the
+       capabilities for one set of resources (a `post` section/blog).
+       The 'up' link points at the site-wide Source Description
+       (home rs-description). Only the Resource List capability is
+       implemented. All output is static build output; no PHP is
+       involved in ResourceSync (liveness is not required by the spec). */}}
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:rs="http://www.openarchives.org/rs/terms/">
+{{- with site.Home.OutputFormats.Get "rs-description" -}}
+  <rs:ln rel="up" href="{{ .Permalink }}" />
+{{- end -}}
+  <rs:md capability="capabilitylist" />
+{{- with .OutputFormats.Get "rs-resourcelist" -}}
+  <url>
+    <loc>{{ .Permalink }}</loc>
+    <rs:md capability="resourcelist" />
+  </url>
+{{- end -}}
+</urlset>

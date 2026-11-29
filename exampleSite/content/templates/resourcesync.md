@@ -49,37 +49,45 @@ Add the formats to the home page in the site configuration:
   home = ["html", "rs-description", "rs-capabilitylist", "rs-resourcelist"]
 ```
 
-The theme ships the three templates (`layouts/home.rs-description.xml`, `layouts/home.rs-capabilitylist.xml`, `layouts/home.rs-resourcelist.xml`), so no site-provided template is needed — unlike [`oai-data`](oai/), which the site must provide itself.
+Per-section lists (one set per blog section — the OAI collections as
+ResourceSync sets):
+
+```toml
+[outputs]
+  section = ["html", "rs-capabilitylist", "rs-resourcelist"]
+```
+
+The theme ships the three home templates (`layouts/home.rs-description.xml`, `layouts/home.rs-capabilitylist.xml`, `layouts/home.rs-resourcelist.xml`) and the two section templates (`layouts/section.rs-capabilitylist.xml`, `layouts/section.rs-resourcelist.xml`), so no site-provided template is needed. ResourceSync is **static only**: the manifest check (`functions/iiif/has-manifest`) and page selection run entirely at build time — there is no PHP endpoint, no freshness requirement (`at` is the build time), and no catalog server.
 
 ## Templates
 
-All three documents share the Sitemap envelope:
+All documents share the Sitemap envelope:
 
 ```xml
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
         xmlns:rs="http://www.openarchives.org/rs/terms/">
 ```
 
-- **`resourcesync.xml`** — the Source Description (`capability="description"`). Enumerates the Capability Lists of the source, one per set of resources. The theme has a single set of resources (the `post` section), hence exactly one `<url>` pointing at `/capabilitylist.xml` with `<rs:md capability="capabilitylist"/>`.
-- **`capabilitylist.xml`** — the Capability List (`capability="capabilitylist"`). Carries the mandatory `<rs:ln rel="up">` link back to `/resourcesync.xml`, and one `<url>` pointing at `/resourcelist.xml` with `<rs:md capability="resourcelist"/>` — the only capability implemented.
-- **`resourcelist.xml`** — the Resource List (`capability="resourcelist"`, §10.1). Carries the mandatory `<rs:ln rel="up">` link back to `/capabilitylist.xml` and the mandatory `at` attribute with the build time in UTC (`YYYY-MM-DDThh:mm:ss±hh:mm`), stating when the snapshot was taken. It enumerates the site's `post` section pages, one `<url>` each with `<loc>` and, when known, `<lastmod>` (same format as `sitemap.xml`).
+- **`resourcesync.xml`** (home) — the Source Description (`capability="description"`). Enumerates the Capability Lists of the source, one per set of resources: the site-wide list plus one `<url>` per `post` section that enables the per-section outputs, each with `<rs:md capability="capabilitylist"/>`.
+- **`capabilitylist.xml`** (home and per section) — the Capability List (`capability="capabilitylist"`). The home one lists every set's Resource List; section ones list only that section's resourcelist. Each carries the mandatory `<rs:ln rel="up">` link back to `/resourcesync.xml`.
+- **`resourcelist.xml`** (home and per section) — the Resource List (`capability="resourcelist"`, §10.1). Carries the mandatory `at` attribute with the build time in UTC (`YYYY-MM-DDThh:mm:ss±hh:mm`), stating when the snapshot was taken. It enumerates the IIIF-entity posts (`functions/iiif/has-manifest.html`), one `<url>` each with `<loc>` and, when known, `<lastmod>` (same format as `sitemap.xml`).
 
-Page selection mirrors the [JSON Feed](jsonfeed/) and RSS templates: drafts are excluded by Hugo automatically, pages with `metaPage = true` or `displayinlist = false` (either casing) are excluded explicitly. No fixity is computed — no `hash`, `length` or `type` attributes — and only HTML representations of pages are listed, not page resources (images, PDFs, …).
+Page selection mirrors the [JSON Feed](jsonfeed/) and RSS templates: drafts are excluded by Hugo automatically, pages with `metaPage = true` or `displayinlist = false` (either casing) are excluded explicitly, and only pages with an `iiif-manifest` output are listed. No fixity is computed — no `hash`, `length` or `type` attributes — and only HTML representations of pages are listed, not page resources (images, PDFs, …).
 
 ## Discovery
 
 A Destination can discover the capabilities three ways (framework §6.3); the theme implements two of them:
 
-- **HTML link** (§6.3.3): every page advertises the Capability List in its document head as `<link href="…" rel="resourcesync" />` — see `layouts/_partials/html/head/links.html`. The link is emitted from `site.Home`'s output formats, so enablement is central and the URL is stable across page kinds.
-- **`robots.txt`** (§6.3.4): the Resource List is a Sitemap, so the theme's `robots.txt` template adds a second `Sitemap:` directive pointing at `/resourcelist.xml` (see `layouts/robots.txt`).
+- **HTML link** (§6.3.3): every page advertises the Capability List in its document head as `<link href="…" rel="resourcesync" />` — see `layouts/_partials/html/head/links.html`. Section pages advertise their own section Capability List; all other page kinds advertise the home page's (stable URL, see `section.rs-*.xml`).
+- **`robots.txt`** (§6.3.4): the Resource Lists are Sitemaps, so the theme's `robots.txt` template adds a `Sitemap:` directive per list (home + every per-section list, see `layouts/robots.txt`).
 
 The third way — the well-known URI `/.well-known/resourcesync` (§6.3.2) — is intentionally not used; the Source Description lives at `/resourcesync.xml` instead. A site that wants the well-known URI can add a `static/.well-known/resourcesync` stub pointing at it.
 
 ## Caveats
 
-- **Single list:** the implementation always emits one `<urlset>` per document and no indexes. Sites with more than 50,000 posts (the Sitemap protocol limit) will need Resource List sharding with a `<sitemapindex>` Resource List Index (§10.2) — not implemented yet.
-- **Not implemented:** Change Lists, Resource Dumps, Change Dumps and their manifests (§11–13), related-resource links (§14: mirrors, alternates, patches, Memento, collections, provenance), and the Change Notification / Framework / Archives addenda. The Capability List therefore advertises only `resourcelist`.
-- **Hard-coded section:** the Resource List enumerates the `post` section only. Sites using a different content section must override `layouts/home.rs-resourcelist.xml` (and their `Section` filter) themselves.
+- **Sharding:** the implementation always emits one `<urlset>` per document and no indexes. Sites with more than 50,000 posts (the Sitemap protocol limit) will need Resource List sharding with a `<sitemapindex>` Resource List Index (§10.2) — not implemented yet.
+- **Not implemented:** Change Lists, Resource Dumps, Change Dumps and their manifests (§11–13), related-resource links (§14: mirrors, alternates, patches, Memento, collections, provenance), and the Change Notification / Framework / Archives addenda. The Capability List therefore advertises only `resourcelist`. All output is static (build time only, no server endpoint) — freshness is not required by the spec.
+- **Section filter:** the Resource Lists enumerate `Section == "post"` pages that are IIIF entities (`functions/iiif/has-manifest.html`). Sites using a different content section must override `layouts/home.rs-resourcelist.xml` / `layouts/section.rs-resourcelist.xml` (and their `Section` filter) themselves.
 - The example site enables the formats and ships one demo post under `content/post/`, so its demo build produces a non-empty Resource List.
 
 ## See also

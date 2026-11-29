@@ -13,6 +13,16 @@
 {{- $pages = where $pages "Params.displayinlist" "!=" false -}}
 {{- $pages = where $pages "Params.displayInList" "!=" false -}}
 {{- $pages = where $pages "Params.metaPage" "!=" true -}}
+{{/* Restrict the static Resource List to IIIF entities (has-manifest):
+     resources that have no manifest URL must not appear here even
+     when they sit in the post section (PDF/screenshot pages). */}}
+{{- $filtered := slice -}}
+{{- range $pages -}}
+  {{- if partial "functions/iiif/has-manifest.html" . -}}
+    {{- $filtered = $filtered | append . -}}
+  {{- end -}}
+{{- end -}}
+{{- $pages = $filtered -}}
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
         xmlns:rs="http://www.openarchives.org/rs/terms/">
 {{- with .OutputFormats.Get "rs-capabilitylist" }}

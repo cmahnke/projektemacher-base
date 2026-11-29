@@ -24,12 +24,17 @@
 {{- end -}}
 
 {{/* ResourceSync Capability List discovery (<link rel="resourcesync">,
-   §6.3.3 of ANSI/NISO Z39.99-2017). The link points at the site's
-   Capability List, which covers the resource providing the link; the
-   home page's 'rs-capabilitylist' output keeps the URL stable across
-   page kinds, hence 'site.Home' here. See the ResourceSync templates,
-   e.g. 'exampleSite/content/templates/resourcesync.md'. */}}
-{{- with site.Home.OutputFormats.Get "rs-capabilitylist" -}}
+   §6.3.3 of ANSI/NISO Z39.99-2017). On section pages the section's own
+   Capability List is advertised; all other page kinds advertise the
+   home page's (stable URL). All RS targets are static build output —
+   no PHP endpoint is involved. */}}
+{{- $rsCap := site.Home.OutputFormats.Get "rs-capabilitylist" -}}
+{{- if eq .Kind "section" -}}
+  {{- with .OutputFormats.Get "rs-capabilitylist" -}}
+    {{- $rsCap = . -}}
+  {{- end -}}
+{{- end -}}
+{{- with $rsCap -}}
   <link href="{{ .Permalink }}" rel="resourcesync" />
 {{- end -}}
 

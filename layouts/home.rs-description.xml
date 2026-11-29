@@ -1,10 +1,11 @@
 {{- printf "<?xml version=\"1.0\" encoding=\"utf-8\"?>" | safeHTML }}
 {{- /* ResourceSync Source Description (capability="description", §8 of
        ANSI/NISO Z39.99-2017). Enumerates the Capability Lists of this
-       source, one per set of resources. The theme has a single set of
-       resources (the 'post' section), hence exactly one entry - the
-       'rs-capabilitylist' output on the home page, when enabled by the
-       site. See 'exampleSite/content/templates/resourcesync.md'. */}}
+       source, one per set of resources. The site-wide set advertises this
+       home Capability List; each section that enables the per-section
+       outputs (see section.rs-*.xml) contributes one entry. All documents
+       are static build output — ResourceSync never calls the OAI PHP
+       endpoint (no live freshness required). */}}
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
         xmlns:rs="http://www.openarchives.org/rs/terms/">
   <rs:md capability="description" />
@@ -13,5 +14,13 @@
     <loc>{{ .Permalink }}</loc>
     <rs:md capability="capabilitylist" />
   </url>
+{{- end }}
+{{- range where site.Sections "Section" "post" -}}
+  {{- with .OutputFormats.Get "rs-capabilitylist" -}}
+  <url>
+    <loc>{{ .Permalink }}</loc>
+    <rs:md capability="capabilitylist" />
+  </url>
+  {{- end -}}
 {{- end }}
 </urlset>

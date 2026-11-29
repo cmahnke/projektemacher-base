@@ -71,12 +71,18 @@ ignore the PI — the XML payload itself is byte-identical.
 - Only GET is accepted, POST (and other methods) return 405.
 - All six verbs are implemented: `Identify`, `ListSets`,
   `ListMetadataFormats`, `ListIdentifiers`, `ListRecords`,
-  `GetRecord`. Only metadata format `oai_dc` (minimal Dublin Core:
-  title, date, identifier, type, language) is advertised.
+  `GetRecord`. Only metadata format `oai_dc` (unqualified Dublin Core:
+  title, date, identifier, type, language, plus post-reuse
+  description, subject, coverage, rights, source and relation — see
+  below) is advertised.
 - Filtering: `set` matches a blog setSpec (`projektemacher:<blog>`)
   or `projektemacher:all` for the complete repository; `from` /
   `until` compare ISO datestamps (date-only `until` is inclusive for
   the whole day).
+- Pagination: `pageSize` records per response (default 100);
+  pagination state travels in `resumptionToken`
+  (base64url JSON `{offset, set, from, until}`). Tampered tokens
+  answer `badResumptionToken`.
 - Pagination: `pageSize` records per response (default 100);
   pagination state travels in `resumptionToken`
   (base64url JSON `{offset, set, from, until}`). Tampered tokens
@@ -115,15 +121,31 @@ ignore the PI — the XML payload itself is byte-identical.
       "language": "de",
       "type": "Text",
       "landingURL": "https://xn--krhenbeisser-hcb.de/…",
+      "manifestURL": "https://xn--krhenbeisser-hcb.de/…/manifest.json",
+      "description": "A short description",
+      "subjects": ["Danzig", "Postcard"],
+      "coverage": ["Danzig", "1925", "54.35, 18.65"],
+      "rights": "https://example.org/rights",
+      "source": "Field notes",
+      "relations": ["https://www.wikidata.org/entity/Q123"],
       "setSpec": "projektemacher:kraehenbeisser"
     }
   ]
 }
 ```
 
-Record identifiers are `oai:projektemacher.org:<blog>/<slug>`; a
+One record per post (never per canvas); `manifestURL` is emitted only
+for IIIF entities and becomes one `<dc:relation>` per manifest. Record
+identifiers are `oai:projektemacher.org:<blog>/<slug>`; a
 non-default (English) variant appends `.<lang>` and becomes its own
-record with its own identifier.
+record with its own identifier. `subjects`, `coverage` and `relations`
+are accepted as a scalar string or a string slice; scalar values are
+normalized to one-element slices by `oaiValidateData`. The renderer
+emits `dc:title`, `dc:date`, `dc:identifier`, `dc:type`, `dc:language`
+always plus `dc:description`, `dc:subject` (repeatable),
+`dc:coverage` (repeatable), `dc:rights`, `dc:source` and
+`dc:relation` (manifest URL first, then `relations`) only when
+non-empty.
 
 ## Configuration (`config.php` / environment)
 

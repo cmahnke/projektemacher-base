@@ -1,0 +1,14 @@
+{{- /*
+  Returns true when a page is a IIIF entity: the build actually emits a
+  `manifest.json` for it (the `iiif-manifest` output format is enabled
+  and a template will render it). This is the single shared predicate
+  for OAI records, ResourceSync resource lists and sitemap harvesting —
+  the three consumers previously agreed only by convention.
+
+  Expects a page as input, returns a bool.
+*/ -}}
+{{- $has := false -}}
+{{- if eq .Kind "page" -}}
+  {{- $has = not (eq (.OutputFormats.Get "iiif-manifest") nil) -}}
+{{- end -}}
+{{- return $has -}}

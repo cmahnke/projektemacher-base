@@ -179,22 +179,64 @@ function oaiRenderHeader(array $record): string
         . '</header>';
 }
 
-/** Renders a <record> element with minimal Dublin Core. */
+/** Renders a <record> element with unqualified Dublin Core (oai_dc).
+ *
+ * Core fields are always present (title, date, identifier, type,
+ * language). Post-reuse fields are emitted only when non-empty:
+ *
+ *   manifestURL -> <dc:relation> (one per manifest; the record's
+ *                   IIIF entity — one record per post, never per
+ *                   canvas); extracted as the first relation so the
+ *                   common single-value case stays a single value.
+ *   description -> <dc:description>
+ *   subjects    -> <dc:subject> (repeatable)
+ *   coverage    -> <dc:coverage> (repeatable)
+ *   rights      -> <dc:rights>
+ *   source      -> <dc:source>
+ *   relations   -> extra <dc:relation> values (after manifestURL)
+ *
+ * Elements without entry in the snapshot are skipped, so a harvester
+ * never sees an empty <dc:description/> etc. (oai_dc tolerates both).
+ */
 function oaiRenderRecord(array $record): string
 {
+    $elements = '';
+    $add = static function (string $name, string $value) use (&$elements): void {
+        if ($value === '') {
+            return;
+        }
+        $elements .= '<dc:' . $name . '>' . oaiXml($value) . '</dc:' . $name . '>';
+    };
+
+    $add('title', (string) ($record['title'] ?? ''));
+    $add('date', (string) ($record['date'] ?? ''));
+    $add('identifier', (string) ($record['landingURL'] ?? ''));
+    $add('type', (string) ($record['type'] ?? 'Text'));
+    $add('language', (string) ($record['language'] ?? ''));
+    $add('description', (string) ($record['description'] ?? ''));
+    foreach ((array) ($record['subjects'] ?? []) as $subject) {
+        $add('subject', (string) $subject);
+    }
+    foreach ((array) ($record['coverage'] ?? []) as $entry) {
+        $add('coverage', (string) $entry);
+    }
+    $add('rights', (string) ($record['rights'] ?? ''));
+    $add('source', (string) ($record['source'] ?? ''));
+    // Manifest URL first so the IIIF entity is the canonical relation.
+    if (!empty($record['manifestURL'])) {
+        $add('relation', (string) $record['manifestURL']);
+    }
+    foreach ((array) ($record['relations'] ?? []) as $relation) {
+        $add('relation', (string) $relation);
+    }
+
     $dc = '<metadata>'
         . '<oai_dc:dc xmlns:oai_dc="http://www.openarchives.org/OAI/2.0/oai_dc/"'
         . ' xmlns:dc="http://purl.org/dc/elements/1.1/"'
         . ' xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"'
         . ' xsi:schemaLocation="http://www.openarchives.org/OAI/2.0/oai_dc/'
         . ' http://www.openarchives.org/OAI/2.0/OAI_DC.xsd">'
-        . '<dc:title>' . oaiXml((string) ($record['title'] ?? '')) . '</dc:title>'
-        . '<dc:date>' . oaiXml((string) ($record['date'] ?? '')) . '</dc:date>'
-        . '<dc:identifier>' . oaiXml((string) ($record['landingURL'] ?? '')) . '</dc:identifier>'
-        . '<dc:type>' . oaiXml((string) ($record['type'] ?? 'Text')) . '</dc:type>'
-        . (isset($record['language']) && $record['language'] !== ''
-            ? '<dc:language>' . oaiXml((string) $record['language']) . '</dc:language>'
-            : '')
+        . $elements
         . '</oai_dc:dc></metadata>';
     return '<record>' . oaiRenderHeader($record) . $dc . '</record>';
 }
