@@ -42,8 +42,13 @@ function oaiNow(): string
  * Sends a complete OAI-PMH response and stops. $body is the verb
  * payload element (e.g. '<Identify>…</Identify>'); $error, when
  * given, is ['code' =>, 'message' =>] and yields HTTP 400.
+ *
+ * A browser renders the response as HTML by applying the stylesheet
+ * advertised via the xml-stylesheet PI ('OAI_STYLESHEET' in
+ * config.php, default 'oai2.xsl'; empty string disables it). XML
+ * consumers ignore the PI, so the payload is unchanged.
  */
-function oaiRespondXml(string $requestUrl, string $verb, string $body, ?array $error = null): never
+function oaiRespondXml(string $requestUrl, string $verb, string $body, ?array $error = null, string $stylesheet = 'oai2.xsl'): never
 {
     http_response_code($error !== null ? 400 : 200);
     header('Content-Type: text/xml; charset=utf-8');
@@ -55,6 +60,14 @@ function oaiRespondXml(string $requestUrl, string $verb, string $body, ?array $e
         );
     }
     echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
+    if ($stylesheet !== '') {
+        // Sanitize: the value lands inside an XML PI; a quote or gt
+        // would break it. Fall back to the vendored default file.
+        if (str_contains($stylesheet, '"') || str_contains($stylesheet, '>')) {
+            $stylesheet = 'oai2.xsl';
+        }
+        echo '<?xml-stylesheet type="text/xsl" href="' . $stylesheet . '"?>' . "\n";
+    }
     echo '<OAI-PMH xmlns="http://www.openarchives.org/OAI/2.0/"'
         . ' xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"'
         . ' xsi:schemaLocation="http://www.openarchives.org/OAI/2.0/'
@@ -198,6 +211,11 @@ function oaiRespond(array $config, array $data, string $verb, array $params, str
     $repository = $data['repository'] ?? [];
     $sets = $data['sets'] ?? [];
     $records = $data['records'] ?? [];
+    $stylesheet = (string) ($config['stylesheet'] ?? 'oai2.xsl');
+    // Local alias so every oaiRespondXml() call below forwards the config.
+    $respond = static function (string $body, ?array $error = null) use ($requestUrl, $verb, $stylesheet): never {
+        oaiRespondXml($requestUrl, $verb, $body, $error, $stylesheet);
+    };
 
     switch ($verb) {
         case 'Identify':
@@ -213,7 +231,7 @@ function oaiRespond(array $config, array $data, string $verb, array $params, str
                     ? '<description>' . oaiXml((string) $repository['description']) . '</description>'
                     : '')
                 . '</Identify>';
-            oaiRespondXml($requestUrl, $verb, $body);
+            $respond($body);
 
         case 'ListSets':
             $parts = [];
@@ -227,7 +245,7 @@ function oaiRespond(array $config, array $data, string $verb, array $params, str
                 $entry .= '</set>';
                 $parts[] = $entry;
             }
-            oaiRespondXml($requestUrl, $verb, '<ListSets>' . implode('', $parts) . '</ListSets>');
+            $respond('<ListSets>' . implode('', $parts) . '</ListSets>');
 
         case 'ListMetadataFormats':
             // When 'identifier' is given, validate it exists first.
@@ -240,7 +258,7 @@ function oaiRespond(array $config, array $data, string $verb, array $params, str
                     }
                 }
                 if (!$found) {
-                    oaiRespondXml($requestUrl, $verb, '', [
+                    $respond('', [
                         'code' => 'idDoesNotExist',
                         'message' => 'Unknown identifier',
                     ]);
@@ -253,7 +271,7 @@ function oaiRespond(array $config, array $data, string $verb, array $params, str
                 . '<metadataNamespace>http://www.openarchives.org/OAI/2.0/oai_dc/</metadataNamespace>'
                 . '</metadataFormat>'
                 . '</ListMetadataFormats>';
-            oaiRespondXml($requestUrl, $verb, $body);
+            $respond($body);
 
         case 'ListIdentifiers':
         case 'ListRecords':
@@ -265,7 +283,7 @@ function oaiRespond(array $config, array $data, string $verb, array $params, str
             if (isset($params['resumptionToken'])) {
                 $parsed = oaiParseToken((string) $params['resumptionToken']);
                 if ($parsed === null) {
-                    oaiRespondXml($requestUrl, $verb, '', [
+                    $respond('', [
                         'code' => 'badResumptionToken',
                         'message' => 'Invalid resumption token',
                     ]);
@@ -284,13 +302,13 @@ function oaiRespond(array $config, array $data, string $verb, array $params, str
 
             [$matches, $filterError] = oaiFilterRecords($records, $set, $from, $until);
             if ($filterError === 'badArgument') {
-                oaiRespondXml($requestUrl, $verb, '', [
+                $respond('', [
                     'code' => 'badArgument',
                     'message' => 'Invalid from/until argument',
                 ]);
             }
             if ($matches === []) {
-                oaiRespondXml($requestUrl, $verb, '', [
+                $respond('', [
                     'code' => 'noRecordsMatch',
                     'message' => 'No records match the request',
                 ]);
@@ -311,19 +329,19 @@ function oaiRespond(array $config, array $data, string $verb, array $params, str
             }
             $body = '<' . $verb . '>' . implode('', $items)
                 . oaiRenderToken($token) . '</' . $verb . '>';
-            oaiRespondXml($requestUrl, $verb, $body);
+            $respond($body);
 
         case 'GetRecord':
             $identifier = isset($params['identifier']) ? (string) $params['identifier'] : '';
             $prefix = isset($params['metadataPrefix']) ? (string) $params['metadataPrefix'] : '';
             if ($identifier === '' || $prefix === '') {
-                oaiRespondXml($requestUrl, $verb, '', [
+                $respond('', [
                     'code' => 'badArgument',
                     'message' => 'GetRecord requires identifier and metadataPrefix',
                 ]);
             }
             if ($prefix !== 'oai_dc') {
-                oaiRespondXml($requestUrl, $verb, '', [
+                $respond('', [
                     'code' => 'cannotDisseminateFormat',
                     'message' => "Format '$prefix' is not available",
                 ]);
@@ -336,15 +354,15 @@ function oaiRespond(array $config, array $data, string $verb, array $params, str
                 }
             }
             if ($target === null) {
-                oaiRespondXml($requestUrl, $verb, '', [
+                $respond('', [
                     'code' => 'idDoesNotExist',
                     'message' => 'Unknown identifier',
                 ]);
             }
-            oaiRespondXml($requestUrl, $verb, '<GetRecord>' . oaiRenderRecord($target) . '</GetRecord>');
+            $respond('<GetRecord>' . oaiRenderRecord($target) . '</GetRecord>');
 
         default:
-            oaiRespondXml($requestUrl, $verb, '', [
+            $respond('', [
                 'code' => 'badVerb',
                 'message' => "Unknown verb '$verb'",
             ]);

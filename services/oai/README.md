@@ -36,9 +36,37 @@ breaking for harvesters.
 | `config.php`          | Configuration, all values overridable via environment variables |
 | `lib/json.php`        | Pull + atomic cache of the Hugo snapshot, validation       |
 | `lib/render.php`      | Verb dispatch, `set`/`from`/`until` filtering, `resumptionToken` pagination, XML rendering |
+| `oai2.xsl`            | Browser stylesheet (vendored unchanged from EPrints, see below) — applied client-side only |
+| `.htaccess`           | MIME for `oai2.xsl` (`AddType text/xsl .xsl`) — browsers refuse `text/plain` XSL |
 | `data/.htaccess`      | Denies direct HTTP access to the cached snapshot           |
 
-Behaviour:
+## Browser frontend (XSLT)
+
+The endpoint advertises `oai2.xsl` via the `xml-stylesheet`
+processing instruction that `lib/render.php:oaiRespondXml` emits
+right after the `<?xml?>` prolog. Browsers fetch the XSL from the
+same directory and render HTML; harvesters (and `view-source`)
+ignore the PI — the XML payload itself is byte-identical.
+
+- `oai2.xsl` is vendored **unchanged** from the EPrints project
+  (`lib/static/oai2.xsl`, LGPL-3.0, © 2022 University of Southampton,
+  author Christopher Gutteridge). The header/attribution in the file
+  is kept as-is. It uses XSLT 1.0, which all browser-native
+  processors support (no server-side XSLT, no `php-xsl` needed).
+- The stylesheet renders all six verbs (`Identify`, `ListSets`,
+  `ListMetadataFormats`, `ListIdentifiers`, `ListRecords`,
+  `GetRecord`) plus `<error>`, and its QuickLinks / set / resumption
+  navigation is relative (`?verb=…`), resolving against `oai.php`.
+
+## Configuration (`config.php` / environment)
+
+| Variable              | Default                                       | Meaning                                     |
+|-----------------------|-----------------------------------------------|---------------------------------------------|
+| `OAI_DATA_URL`        | `https://projektemacher.org/oai/oai.json`    | Snapshot source (pull mode)                 |
+| `OAI_DATA_DIR`        | `./data`                                      | Local cache directory (see nginx note below) |
+| `OAI_CACHE_SECONDS`   | `300`                                         | Re-pull interval for the snapshot           |
+| `OAI_PAGE_SIZE`       | `100`                                         | Records per response page                   |
+| `OAI_STYLESHEET`      | `oai2.xsl`                                    | `xml-stylesheet` href; `none` (any case) disables the PI |
 
 - Only GET is accepted, POST (and other methods) return 405.
 - All six verbs are implemented: `Identify`, `ListSets`,
@@ -113,6 +141,16 @@ block:
 ```nginx
 location ^~ /oai/data/ {
     deny all;
+}
+```
+
+On Apache the XSL MIME type is already handled by the top-level
+`.htaccess` (`AddType text/xsl .xsl`). On nginx add:
+
+```nginx
+location ~ \.xsl$ {
+    types { }
+    default_type text/xsl;
 }
 ```
 
@@ -219,5 +257,5 @@ title="OAI-PMH">`) — see `layouts/_partials/html/head/links.html`.
 
 | Script                           | Covers                        |
 |----------------------------------|-------------------------------|
-| `scripts/oai/test-oai.sh`        | Endpoint behaviour with a fixture snapshot: Identify, ListSets, filtering, resumptionToken pagination, GetRecord, error codes, XML well-formedness |
+| `scripts/oai/test-oai.sh`        | Endpoint behaviour with a fixture snapshot: Identify, ListSets, filtering, resumptionToken pagination, GetRecord, error codes, XML well-formedness; stylesheet PI placement, `oai2.xsl` fetch, and `xsltproc` transform of a verb response |
 | `hugo` (site) + `jq`             | Snapshot sanity: record count, setSpec coverage |

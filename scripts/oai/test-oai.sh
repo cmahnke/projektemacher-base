@@ -202,6 +202,48 @@ CODE=$(get '?verb=GetRecord&identifier=oai:projektemacher.org:kraehenbeisser/ros
 check "GetRecord bad format: HTTP 400" "400" "$CODE"
 check_contains "GetRecord bad format: error code" 'code="cannotDisseminateFormat"' "$(cat "$TMP/response")"
 
+# --- Stylesheet PI + XSLT -------------------------------------------------
+# The vendored oai2.xsl (unchanged from EPrints) must exist, be
+# well-formed, and transform each verb's response without errors.
+
+check "Stylesheet exists" "oai2.xsl" "$(basename "$ENDPOINT_DIR/oai2.xsl")"
+
+if command -v xmllint >/dev/null 2>&1; then
+  xmllint --noout "$ENDPOINT_DIR/oai2.xsl" 2>/dev/null
+  check "Stylesheet: XML well-formed" "0" "$?"
+elif command -v xsltproc >/dev/null 2>&1; then
+  # Force a parse by transforming an empty doc through it silently.
+  echo '<x/>' | xsltproc "$ENDPOINT_DIR/oai2.xsl" - >/dev/null 2>&1
+  check "Stylesheet: parses via xsltproc" "0" "$?"
+fi
+
+CODE=$(get '?verb=Identify')
+BODY=$(cat "$TMP/response")
+check_contains "Identify: stylesheet PI" 'xml-stylesheet type="text/xsl" href="oai2.xsl"' "$BODY"
+# PI must come immediately after the XML prolog, before <OAI-PMH>.
+XSL_LINE=$(head -n 2 "$TMP/response" | tail -n 1)
+check "Identify: PI is on line 2" '<?xml-stylesheet type="text/xsl" href="oai2.xsl"?>' "$XSL_LINE"
+
+# Stylesheet must be fetchable from the server (would also 404 under
+# the test docroot if absent).
+CODE=$(curl -s -o "$TMP/xsl-response" -w '%{http_code}' "$ENDPOINT_URL/oai2.xsl" 2>/dev/null || echo curl-error)
+check "Stylesheet: HTTP 200" "200" "$CODE"
+
+# Empty stylesheet opt-out is covered further below (OAI_STYLESHEET=none
+# server restart). Here: transform a verb response with the vendored
+# file and require an HTML page out.
+
+if command -v xsltproc >/dev/null 2>&1; then
+  # --verbatim keeps the HTML (no XHTML decl that would hide the title).
+  xsltproc --xinclude --stringparam dummy dummy "$ENDPOINT_DIR/oai2.xsl" "$TMP/response" >"$TMP/html-output" 2>&1
+  RC=$?
+  check "Identify: xsltproc exit 0" "0" "$RC"
+  HTML=$(cat "$TMP/html-output")
+  # Output must be HTML and name the repository.
+  check_contains "Identify: HTML output title" "<h1>OAI 2.0" "$HTML"
+  check_contains "Identify: HTML output repo" "Projektemacher" "$HTML"
+fi
+
 # --- Bad verb ------------------------------------------------------------
 
 CODE=$(get '?verb=NoSuchVerb')
