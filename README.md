@@ -239,6 +239,33 @@ received mentions render below the page content
 [services/webmentions/README.md](services/webmentions/README.md) for
 the complete process, deployment and operations guide.
 
+## OAI-PMH
+
+The theme also ships a self-contained [OAI-PMH 2.0](https://www.openarchives.org/OAI/2.0/openarchivesprotocol.htm)
+repository built for cheap, PHP-only shared hosting and a fully static
+Hugo site. There is no database: the site build emits a JSON snapshot
+of every record (`oai.json`, via the `oai-data` output format), the PHP
+endpoint (`services/oai/`) pulls it over HTTP, caches it, and renders
+live OAI-PMH 2.0 XML from the cache. All six verbs (`Identify`,
+`ListSets`, `ListMetadataFormats`, `ListIdentifiers`, `ListRecords`,
+`GetRecord`) are implemented; only `oai_dc` (minimal Dublin Core)
+is advertised.
+
+```toml
+[params.oai]
+  endpoint = 'https://example.org/oai/oai.php'
+  adminEmail = 'admin@example.org'
+```
+
+The theme's default `hugo.toml` already sets
+`endpoint = 'https://static.projektemacher.org/services/oai/oai.php'`;
+site configs can override or unset it. The `oai-data` output must be
+enabled for the home page and the snapshot template
+(`layouts/home.oai-data.json`) is **provided by the site** — the
+theme only registers the format. See
+[services/oai/README.md](services/oai/README.md) for the complete
+process, deployment and operations guide.
+
 # Scripts
 
 ## Fonts

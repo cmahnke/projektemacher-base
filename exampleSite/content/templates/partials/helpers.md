@@ -26,6 +26,7 @@ Utility partials — most of them return a value and are used like functions. Th
 | `functions/tags/tag2str` | Normalizes tag input (string, `Term` or taxonomy entry) to a string |
 | `functions/iiif/presentation-version.html` | Resolves the [IIIF Presentation version](../iiif-templates/#presentation-api-version) for a page |
 | `functions/iiif/i18n-label.html` | Builds an IIIF language map from an i18n key translated in every site language (input: `key`, optional `arg`, optional `fallback`) — uses [`Language.Translate`](https://gohugo.io/methods/language/translate/) (Hugo >= 0.168.0) |
+| `functions/images/oriented.html` | Derives an auto-oriented JPEG for image resources with an Exif orientation other than 1 (horizontal normal), used by the IIIF manifest/thumbnail partials so rotated content renders correctly |
 | `hugo/site/AllPages` | All pages of all sites, multilingual aware — workaround for Hugo's `.Site.AllPages` behavior |
 
 ## Data lookups {#wikidata}
@@ -50,6 +51,7 @@ Utility partials — most of them return a value and are used like functions. Th
 
 ## Miscellaneous
 
+- `get-page-resource.html` — resolves a relative path against a page's resources (input: `path`, `page`; returns the resource URL or `""`). Needed on multilingual sites with `markup.goldmark.duplicateResourceFiles = false`, where shared resources are only published for the default content language — used by the [`render-link` hook](/shortcodes/html/link/) and the `html/link`, `html/link-if-exists`, `html/iframe-consent` and `pdf` shortcodes
 - `html/comment.html` — renders a string as an HTML comment
 - `macros/strip-links.html` — returns a page's content as plain text
 - `macros/remove-shortcodes.txt` — strips shortcode markers from raw content (used by the GeoJSON popups)

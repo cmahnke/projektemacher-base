@@ -46,6 +46,16 @@ disablePathToLower = true
   # endpoint = 'https://webmentions.example.org/endpoint.php'
   advertisePingback = true
 
+[params.oai]
+  # OAI-PMH 2.0 repository endpoint (see the theme's
+  # 'services/oai/README.md' and 'content/templates/oai').
+  # Enabled only when 'endpoint' is set — every page then advertises
+  # the repository in the document head. The snapshot ('oai.json')
+  # is built as an 'oai-data' output on the home page, whose
+  # template ('layouts/home.oai-data.json') the site provides.
+  # endpoint = 'https://webhost.example.org/oai/oai.php'
+  # adminEmail = 'admin@example.org'
+
 [params.images]
   # Output format for the theme's image outputting shortcodes ('figure',
   # 'gallery', 'image-compare', 'post-image'). An empty string (or

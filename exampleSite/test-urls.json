@@ -25,6 +25,7 @@
     "/shortcodes/mermaid/",
     "/shortcodes/pdf/",
     "/shortcodes/pdf-preview/",
+    "/shortcodes/webmentions/",
     "/iiif/presentation-3/",
     "/iiif/presentation-3-nesting/",
     "/iiif/presentation-4/",
