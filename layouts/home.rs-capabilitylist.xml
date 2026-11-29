@@ -1,0 +1,22 @@
+{{- printf "<?xml version=\"1.0\" encoding=\"utf-8\"?>" | safeHTML }}
+{{- /* ResourceSync Capability List (capability="capabilitylist", §9 of
+       ANSI/NISO Z39.99-2017). Enumerates the capabilities supported for
+       the single set of resources (the 'post' section). The 'up' link
+       (mandatory) points at the Source Description, which is the
+       'rs-description' output on the home page, when it is enabled by
+       the site. Only the Resource List capability is implemented; the
+       Change List, Resource Dump and Change Dump capabilities of the
+       spec are not (see 'exampleSite/content/templates/resourcesync.md'). */}}
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:rs="http://www.openarchives.org/rs/terms/">
+{{- with .OutputFormats.Get "rs-description" }}
+  <rs:ln rel="up" href="{{ .Permalink }}" />
+{{- end }}
+  <rs:md capability="capabilitylist" />
+{{- with .OutputFormats.Get "rs-resourcelist" }}
+  <url>
+    <loc>{{ .Permalink }}</loc>
+    <rs:md capability="resourcelist" />
+  </url>
+{{- end }}
+</urlset>

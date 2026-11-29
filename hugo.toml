@@ -89,6 +89,32 @@
     isHTML = false
     notAlternative = true
 
+  # ResourceSync (ANSI/NISO Z39.99-2017, https://www.openarchives.org/rs/)
+  # core capabilities for the 'post' section. The theme ships the
+  # templates ('layouts/home.rs-*.xml'); sites enable the formats for
+  # the home page via 'outputs'. See
+  # 'exampleSite/content/templates/resourcesync.md'.
+  [outputFormats.rs-description]
+    mediaType = "application/xml"
+    baseName = "resourcesync"
+    isPlainText = true
+    isHTML = false
+    notAlternative = true
+
+  [outputFormats.rs-capabilitylist]
+    mediaType = "application/xml"
+    baseName = "capabilitylist"
+    isPlainText = true
+    isHTML = false
+    notAlternative = true
+
+  [outputFormats.rs-resourcelist]
+    mediaType = "application/xml"
+    baseName = "resourcelist"
+    isPlainText = true
+    isHTML = false
+    notAlternative = true
+
 [module]
   # Minimum Hugo version the theme needs (deprecated APIs are only fixed
   # for Hugo >= 0.168.0); 'theme.toml' 'min_version' carries the same

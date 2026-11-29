@@ -11,6 +11,13 @@ Disallow: {{ .RelPermalink }}
 Disallow: {{ . }}
 {{ end }}
 Sitemap: {{ "sitemap.xml" | absLangURL }}
+{{- /* ResourceSync Resource List (§6.3.4 of ANSI/NISO Z39.99-2017): the
+      Resource List is a Sitemap, so the same 'Sitemap' directive
+      discovers it. Only emitted when the site enables the
+      'rs-resourcelist' home output. */}}
+{{- with site.Home.OutputFormats.Get "rs-resourcelist" -}}
+Sitemap: {{ .Permalink }}
+{{- end -}}
 {{/* See https://discourse.gohugo.io/t/support-for-llms-txt-standard-for-ai-crawlers/53782/3 */}}
 
 {{/* LLMS */}}

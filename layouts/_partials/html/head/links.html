@@ -23,6 +23,16 @@
   <link href="{{ . }}" rel="alternate" type="application/xml" title="OAI-PMH" />
 {{- end -}}
 
+{{/* ResourceSync Capability List discovery (<link rel="resourcesync">,
+   §6.3.3 of ANSI/NISO Z39.99-2017). The link points at the site's
+   Capability List, which covers the resource providing the link; the
+   home page's 'rs-capabilitylist' output keeps the URL stable across
+   page kinds, hence 'site.Home' here. See the ResourceSync templates,
+   e.g. 'exampleSite/content/templates/resourcesync.md'. */}}
+{{- with site.Home.OutputFormats.Get "rs-capabilitylist" -}}
+  <link href="{{ .Permalink }}" rel="resourcesync" />
+{{- end -}}
+
 {{/* Linkset advertisement (https://www.w3.org/TR/linkset/) - the format's
    rel value ('linkset') comes from the theme's output format definition;
    the link is emitted whenever the 'linkset' output format is enabled for
