@@ -17,7 +17,7 @@
 
 {{- $key := index . "key" -}}
 {{- $label := dict -}}
-{{- range site.Languages -}}
+{{- range partial "functions/i18n/site-langs" . -}}
   {{- $translated := .Translate $key -}}
   {{- if isset $ "arg" -}}
     {{- $translated = .Translate $key (index $ "arg") -}}

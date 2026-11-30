@@ -171,9 +171,10 @@ Changes:
   entry per language in every manifest; the `iiifTableOfContents` label
   keeps its literal "Table of Contents" fallback for languages without a
   translation.
-- The `functions/i18n/site-langs` helper is no longer used by templates
-  (kept as a documented helper); `tag-list.json` iterates `site.Languages`
-  directly.
+- All consumers iterate the `functions/i18n/site-langs` helper
+  (`hugo.Sites` -> deduped `Language` objects) after the removal of
+  `site.Languages` in Hugo v0.156.0; `tag-list.json` and
+  `functions/iiif/i18n-label.html` both use it.
 
 ## What sites need to do
 

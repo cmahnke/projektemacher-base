@@ -54,7 +54,7 @@
               language it is called on, so every tag can be translated in every
               site language from any language context. Untranslated tags fall
               back to the raw tag. */ -}}
-        {{- range site.Languages -}}
+        {{- range partial "functions/i18n/site-langs" . -}}
           {{- $i18nTag := .Translate $tag -}}
           {{- if or (eq $i18nTag "") (eq $i18nTag nil) -}}
             {{- $i18nTag = $tag -}}
