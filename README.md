@@ -253,13 +253,16 @@ is advertised.
 
 ```toml
 [params.oai]
-  endpoint = 'https://example.org/oai/oai.php'
+  baseURL = 'https://example.org/oai/oai.php'
   adminEmail = 'admin@example.org'
 ```
 
-The theme's default `hugo.toml` already sets
-`endpoint = 'https://static.projektemacher.org/services/oai/oai.php'`;
-site configs can override or unset it. The `oai-data` output must be
+Setting `baseURL` opts the site in: every page advertises the
+repository in the document head and the snapshot records `baseURL`
+as the repository's canonical URL (OAI-PMH spec term, Identify's
+`<baseURL>`). The theme provides no default on purpose — a site
+that omits `baseURL` advertises nothing, so harvesters never hit a
+`<link>` without a matching `oai.json`. The `oai-data` output must be
 enabled for the home page and the snapshot template
 (`layouts/home.oai-data.json`) is **provided by the site** — the
 theme only registers the format. See

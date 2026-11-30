@@ -252,17 +252,22 @@ already in the repository:
 
 ```toml
 [params.oai]
-  endpoint = 'https://webhost.example.org/oai/oai.php'
+  baseURL = 'https://webhost.example.org/oai/oai.php'
   adminEmail = 'admin@example.org'
 ```
 
-The theme's default `hugo.toml` already sets
-`endpoint = 'https://static.projektemacher.org/services/oai/oai.php'`;
-site configs can override or unset it.
-
-With `endpoint` set, every page advertises the repository in the
-document head (`<link rel="alternate" type="application/xml"
-title="OAI-PMH">`) — see `layouts/_partials/html/head/links.html`.
+Setting `baseURL` opts the site in: the value is the repository's
+canonical URL (OAI-PMH spec term, Identify's `<baseURL>`). The
+theme provides no default on purpose. With `baseURL` set, every
+page advertises the repository in the document head
+(`<link rel="alternate" type="application/xml"
+title="OAI-PMH">`) — see `layouts/_partials/html/head/links.html` —
+and the snapshot records `baseURL` as the repository's own URL.
+That snapshot field is informational metadata only: Identify
+answers `<baseURL>` from the live request URL
+(`lib/render.php:oaiRequestUrl`), and the snapshot's pull source is
+the unrelated `OAI_DATA_URL` environment variable (section
+"Configuration" above) — the two must not be conflated.
 
 # 6. Operations
 

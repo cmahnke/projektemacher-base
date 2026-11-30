@@ -18,8 +18,10 @@
 {{/* Webmention/pingback endpoint advertisement - see 'services/webmentions/README.md' */}}
 {{- partialCached "html/head/webmention.html" . "webmentions" -}}
 
-{{/* OAI-PMH 2.0 endpoint advertisement - see 'services/oai/README.md' */}}
-{{- with site.Params.oai.endpoint -}}
+{{/* OAI-PMH 2.0 repository advertisement - opt-in via
+   '[params.oai] baseURL' (see 'services/oai/README.md'); the theme
+   provides no default, so a site without 'baseURL' advertises nothing. */}}
+{{- with site.Params.oai.baseURL -}}
   <link href="{{ . }}" rel="alternate" type="application/xml" title="OAI-PMH" />
 {{- end -}}
 

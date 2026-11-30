@@ -241,7 +241,7 @@
 
 {{- $repository := dict
   "name" site.Title
-  "baseURL" (site.Params.oai.endpoint | default "https://static.projektemacher.org/services/oai/oai.php")
+  "baseURL" (site.Params.oai.baseURL | default "https://static.projektemacher.org/services/oai/oai.php")
   "adminEmail" (site.Params.oai.adminEmail | default "projektemacher@projektemacher.org")
   "description" (site.Params.description | default site.Title)
   "earliestDatestamp" $earliest

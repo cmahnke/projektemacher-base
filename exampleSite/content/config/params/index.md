@@ -129,7 +129,7 @@ A site can further customize preview resolution via the `preview/image.html` par
 | `schemaPerson` | — | URL to a JSON-LD person document for schema.org metadata |
 | `orcid` | — | Author ORCID, used for the `rel="me"` link and metadata output; alternatively set as `author.orcid` |
 | `logo` | — | Logo URL, also used for the error page image (`errorimg`) |
-| `oai.endpoint` / `oai.adminEmail` | — | OAI-PMH 2.0 repository endpoint, advertised in the document head when set (see the [OAI-PMH template](/templates/oai/)); the theme's default `hugo.toml` already sets an endpoint |
+| `oai.baseURL` / `oai.adminEmail` | — | OAI-PMH 2.0 repository's canonical URL, advertised in the document head and recorded in the snapshot when set — opt-in, the theme provides no default (see the [OAI-PMH template](/templates/oai/)) |
 
 The `linkedart` parameter is a page level (front matter) switch that adds a
 Linked Art output format to a page, see the [metadata formats](/templates/metadata-formats/) documentation.

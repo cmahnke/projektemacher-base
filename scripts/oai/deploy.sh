@@ -62,8 +62,7 @@ fi
 "$SCRIPT_DIR/host.sh" exec "chmod 777 '$SERVICE_PATH/data'"
 
 echo "Deployed OAI-PMH endpoint to $DEPLOY_SERVER:$SERVICE_PATH"
-echo "Hint: the theme's default 'hugo.toml' points at static.projektemacher.org;"
-echo "sites can override with:"
+echo "Sites opt in by setting the repository's canonical URL:"
 echo "  [params.oai]"
-echo "    endpoint = 'https://<host>/<path>/oai.php'"
+echo "    baseURL = 'https://<host>/<path>/oai.php'"
 echo "    adminEmail = '<admin@example.org>'"

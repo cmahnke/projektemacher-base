@@ -80,15 +80,15 @@ Only the core fields (`identifier`, `datestamp`, `title`, `date`, `language`, `t
 
 ```toml
 [params.oai]
-  endpoint = 'https://webhost.example.org/oai/oai.php'
+  baseURL = 'https://webhost.example.org/oai/oai.php'
   adminEmail = 'admin@example.org'
 ```
 
-The theme's default `hugo.toml` already sets `endpoint = 'https://static.projektemacher.org/services/oai/oai.php'`; site configs can override or unset it. With `endpoint` set, every page advertises the repository in the document head (`<link rel="alternate" type="application/xml" title="OAI-PMH">`) — see `layouts/_partials/html/head/links.html`. The example site keeps this commented out (opt-in, like the webmentions endpoint):
+Setting `baseURL` opts the site in: with `baseURL` set, every page advertises the repository in the document head (`<link rel="alternate" type="application/xml" title="OAI-PMH">`) — see `layouts/_partials/html/head/links.html` — and the snapshot records it as the repository's canonical URL (OAI-PMH spec term, Identify's `<baseURL>`). The theme provides no default on purpose: a site that omits `baseURL` advertises nothing, so no `<link>` ever points at an endpoint without a matching `oai.json`. The example site keeps this commented out (opt-in, like the webmentions endpoint):
 
 ```toml
 [params.oai]
-  # endpoint = 'https://webhost.example.org/oai/oai.php'
+  # baseURL = 'https://webhost.example.org/oai/oai.php'
 ```
 
 The dispatcher is configured separately via environment variables (`OAI_DATA_URL`, `OAI_DATA_DIR`, `OAI_CACHE_SECONDS`, `OAI_PAGE_SIZE`, `OAI_STYLESHEET`) — see `services/oai/README.md` § "Configuration" for the full table.
@@ -103,4 +103,4 @@ The dispatcher is configured separately via environment variables (`OAI_DATA_URL
 
 - [Output formats](/templates/) — the theme's other output formats, including [JSON Feed](jsonfeed/)
 - [Linkset](linkset/) — another site-provided output template
-- [Site parameters](/config/params/) — `oai.endpoint` in the metadata integrations section
+- [Site parameters](/config/params/) — `oai.baseURL` in the metadata integrations section
