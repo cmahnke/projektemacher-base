@@ -1,4 +1,0 @@
-# Deny direct HTTP access to the cached OAI-PMH snapshot.
-# The PHP endpoint reads it from the filesystem; the cache is an
-# implementation detail and must never be served.
-Require all denied

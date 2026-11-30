@@ -8,12 +8,12 @@
        Change List, Resource Dump and Change Dump capabilities of the
        spec are not (see 'exampleSite/content/templates/resourcesync.md'). */}}
 {{- /* Multi-set Capability List: one <url> per set of resources
-      (ANSI/NISO Z39.99-2017 §8 — a Source Description enumerates
-      Capability Lists, one per set). The site-wide set advertises this
-      home Capability List's own resourcelist; each section that enables
-      the per-section outputs (see section.rs-*.xml) contributes one
-      entry. All documents are static build output — ResourceSync never
-      calls the OAI PHP endpoint (no live freshness required). */ -}}
+       (ANSI/NISO Z39.99-2017 §8 — a Source Description enumerates
+       Capability Lists, one per set). The site-wide set advertises this
+       home Capability List's own resourcelist; each section that enables
+       the per-section outputs (see section.rs-*.xml) contributes one
+       entry. All documents are static build output (no live freshness
+       required). */ -}}
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
         xmlns:rs="http://www.openarchives.org/rs/terms/">
 {{- with .OutputFormats.Get "rs-description" }}

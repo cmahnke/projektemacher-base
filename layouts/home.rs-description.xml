@@ -4,8 +4,7 @@
        source, one per set of resources. The site-wide set advertises this
        home Capability List; each section that enables the per-section
        outputs (see section.rs-*.xml) contributes one entry. All documents
-       are static build output — ResourceSync never calls the OAI PHP
-       endpoint (no live freshness required). */}}
+       are static build output (no live freshness required). */}}
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
         xmlns:rs="http://www.openarchives.org/rs/terms/">
   <rs:md capability="description" />

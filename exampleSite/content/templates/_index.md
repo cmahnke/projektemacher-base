@@ -48,7 +48,6 @@ These templates are selected via the `outputs` front matter or the site `outputs
 | [`activity-pub-outbox`](activity-pub-outbox/) | `home.activity-pub-outbox.json` (reference site only) | ActivityStreams outbox collection |
 | [`llms`](llms/) | no page template — see `llms.txt` note | Placeholder plain-text format |
 | [`linkset`](linkset/) | no page template — the site provides one (e.g. `layouts/home.linkset.json`) | W3C linkset (`application/linkset+json`) advertised via the format's `rel = "linkset"` |
-| [`oai-data`](oai/) | no page template — the site provides one (e.g. `layouts/home.oai-data.json`) | OAI-PMH 2.0 JSON snapshot (`oai.json`) pulled by the PHP repository endpoint (`services/oai/`) |
 | [`rs-description` / `rs-capabilitylist` / `rs-resourcelist`](resourcesync/) | `home.rs-description.xml`, `home.rs-capabilitylist.xml`, `home.rs-resourcelist.xml` | ResourceSync core capabilities (`resourcesync.xml`, `capabilitylist.xml`, `resourcelist.xml`) |
 | [`redirect`](redirect/) | `redirect/single.html` | Meta refresh redirects |
 

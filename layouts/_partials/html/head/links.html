@@ -18,13 +18,6 @@
 {{/* Webmention/pingback endpoint advertisement - see 'services/webmentions/README.md' */}}
 {{- partialCached "html/head/webmention.html" . "webmentions" -}}
 
-{{/* OAI-PMH 2.0 repository advertisement - opt-in via
-   '[params.oai] baseURL' (see 'services/oai/README.md'); the theme
-   provides no default, so a site without 'baseURL' advertises nothing. */}}
-{{- with site.Params.oai.baseURL -}}
-  <link href="{{ . }}" rel="alternate" type="application/xml" title="OAI-PMH" />
-{{- end -}}
-
 {{/* ResourceSync Capability List discovery (<link rel="resourcesync">,
    §6.3.3 of ANSI/NISO Z39.99-2017). On section pages the section's own
    Capability List is advertised; all other page kinds advertise the

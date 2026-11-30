@@ -46,18 +46,6 @@ disablePathToLower = true
   # endpoint = 'https://webmentions.example.org/endpoint.php'
   advertisePingback = true
 
-[params.oai]
-  # OAI-PMH 2.0 repository (see the theme's
-  # 'services/oai/README.md' and 'content/templates/oai').
-  # Opt-in via 'baseURL' — the repository's canonical URL (OAI-PMH
-  # spec term 'baseURL', Identify's <baseURL>); when set, every page
-  # advertises the repository in the document head and the snapshot
-  # ('oai.json', 'oai-data' output on the home page, whose template
-  # 'layouts/home.oai-data.json' the site provides) records it.
-  # The theme provides no default on purpose.
-  # baseURL = 'https://webhost.example.org/oai/oai.php'
-  # adminEmail = 'admin@example.org'
-
 [params.images]
   # Output format for the theme's image outputting shortcodes ('figure',
   # 'gallery', 'image-compare', 'post-image'). An empty string (or

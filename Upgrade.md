@@ -28,7 +28,6 @@ skill](skills/hugo-upgrade/SKILL.md) in `skills/hugo-upgrade/` — its
 | Collection browser default: `iiif/collection` now renders Kasane | behaviour change: `{{</* iiif/collection */>}}` renders the Kasane viewer (`iiif-kasane`) instead of the Mango tree; `browser="mango"` (or `[params.iiif] collectionBrowser = "mango"`) restores it, `sortMode`/`dateDiscovery` were dropped — the new `iiif/kasane` shortcode ships alongside. Pending consumer adoption: `projektemacher` (`collection-browser` page decides), `christianmahnke` (site-local kasane shortcode + `style.css` mount can be deleted) — see ["Collection browser: Kasane is the new default for `iiif/collection`"](#collection-browser-kasane-is-the-new-default-for-iiifcollection) | done (consumer follow-ups open) |
 | IIIF label maps + tag-list translations (Hugo >= 0.168.0) | theme migrated: labels built from i18n keys are language maps covering every site language (`functions/iiif/i18n-label.html`), `tag-list.json` translates tags per language via `Language.Translate` (hugo#7844); min Hugo version raised to 0.168.0. Consumers: raise the submodule; sites with drifted copies of `tag-list.json`, `iiif/3/common.json`, `iiif/3/metadata-place.json`, `iiif/3/required-statement.json`, `iiif/3/manifest.json`, `iiif/3/manifest-leaflet.json` re-sync them — see ["Multilingual IIIF labels and tag translations (Hugo >= 0.168.0)"](#multilingual-iiif-labels-and-tag-translations-hugo--01680) | done (consumer raises pending) |
 | navPlace on collections | theme migrated: `iiif/3/collection.json` aggregates `params.geojson` from member manifest pages into a collection-level `navPlace` FeatureCollection (`iiif/3/navplace-collection.json`, delegating per member to `iiif/3/navplace.json` — site overrides flow through), switching the `@context` the same way manifests do; collections without geo members are unchanged. Additive output change — consumers: raise the submodule, re-run the IIIF validator on collection output | done (consumer raises pending) |
-| OAI-PMH repository endpoint | theme ships a new service (`services/oai/`): a database-free OAI-PMH 2.0 PHP dispatcher that pulls the Hugo-built `oai.json` snapshot over HTTP (pull mode, cached) and renders live XML; `[params.oai]` `baseURL` is advertised in the document head and the `oai-data` output format is registered in the theme's `hugo.toml`. Consumers: raise the submodule; a site that wants the endpoint sets `[params.oai] baseURL`, enables the `oai-data` output for the home page and provides its own `layouts/home.oai-data.json` snapshot (site-side, like the linkset template) — see the [exampleSite documentation](exampleSite/content/templates/oai.md) and [services/oai/README.md](services/oai/README.md) | informational |
 
 # IIIF output validation in CI
 
@@ -1074,63 +1073,6 @@ rg -n '^\s*type\s*:' content/
 
 A successful build must not log the Hugo 0.169.0 deprecation warning
 about reserved fields anymore.
-
-# OAI-PMH repository endpoint
-
-The theme ships a new self-contained
-[OAI-PMH 2.0](https://www.openarchives.org/OAI/2.0/openarchivesprotocol.htm)
-service (`services/oai/`) — a database-free PHP dispatcher for shared
-hosting. The site build emits a JSON snapshot (`oai.json`), the
-endpoint pulls it over HTTP, caches it and renders live OAI-PMH 2.0
-XML from the cache (all six verbs, `oai_dc` metadata format only).
-See [services/oai/README.md](services/oai/README.md) for the complete
-process, deployment and operations guide.
-
-- The `oai-data` output format is registered in the theme's
-  `hugo.toml`; with `params.oai.baseURL` set, every page advertises
-  the repository in the document head
-  (`<link rel="alternate" type="application/xml" title="OAI-PMH">`,
-  see `layouts/_partials/html/head/links.html`). `baseURL` is the
-  repository's canonical URL (OAI-PMH spec term) and defaults to
-  nothing on purpose — a site that omits it advertises nothing.
-- The `oai.json` snapshot template is **provider-side**: the site
-  supplies its own `layouts/home.oai-data.json` (like the [linkset
-  template](exampleSite/content/templates/linkset.md)) and enables
-  the format for the home page:
-
-  ```toml
-  [outputs]
-    home = ["html", "oai-data"]
-
-  [params.oai]
-    baseURL = 'https://webhost.example.org/oai/oai.php'
-  ```
-
-  Without a template Hugo warns (`found no layout file`) and renders
-  nothing. Note: `services/oai/README.md` § "Getting records into a
-  Hugo build" refers to `layouts/home.oai-data.json` together with
-  the partials `blog-posts.html` and `page-url.html` as if they
-  shipped with the theme — they exist neither in the theme nor in
-  the example site, so sites write their own snapshot template
-  until the theme ships one.
-
-## What sites need to do
-
-Nothing — the service is opt-in. Sites that want to expose their
-posts via OAI-PMH:
-
-1. Deploy the dispatcher (`scripts/oai/deploy.sh`, same
-   `DEPLOY_SERVER`/`DEPLOY_USER`/`DEPLOY_PATH`/`DEPLOY_PASS`
-   connection as the webmention service, see `scripts/oai/host.sh`)
-   and set `[params.oai] baseURL` to the deployed `oai.php` URL.
-2. Provide `layouts/home.oai-data.json` following the snapshot
-   contract in the [exampleSite documentation](exampleSite/content/templates/oai.md)
-   (repository/sets/records, `oai:…` identifiers) and enable the
-   `oai-data` output for the home page.
-3. Add the tests to CI: `scripts/oai/test-oai.sh` runs the full
-   endpoint suite (six verbs, filtering, pagination, error codes)
-   against a fixture snapshot; the theme's
-   `.github/workflows/oai-deploy.yaml` is the reference.
 
 # Mandatory post-upgrade checks
 

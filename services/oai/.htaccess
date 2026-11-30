@@ -1,5 +1,0 @@
-# Serve the browser stylesheet next to oai.php. The xml-stylesheet PI
-# in every OAI-PMH response points at 'oai2.xsl' (see lib/render.php);
-# without this, Apache may serve it as text/plain and browsers will
-# refuse to apply it. Browsers also accept application/xslt+xml.
-AddType text/xsl .xsl

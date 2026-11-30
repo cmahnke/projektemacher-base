@@ -49,8 +49,7 @@ Add the formats to the home page in the site configuration:
   home = ["html", "rs-description", "rs-capabilitylist", "rs-resourcelist"]
 ```
 
-Per-section lists (one set per blog section — the OAI collections as
-ResourceSync sets):
+Per-section lists (one set per blog section, as ResourceSync sets):
 
 ```toml
 [outputs]
@@ -93,5 +92,4 @@ The third way — the well-known URI `/.well-known/resourcesync` (§6.3.2) — i
 ## See also
 
 - [Output formats](/templates/) — the theme's other output formats
-- [OAI-PMH](oai/) — the other harvesting protocol shipped by the theme
 - [JSON Feed](jsonfeed/) / [sitemap.xml](/templates/404-robots/) — same page selection and `<lastmod>` conventions
