@@ -1,0 +1,79 @@
+{{- /*
+  Display label for a page's media resource (canvas/page label), returned as
+  a language map ({lang: [string]} or {none: [string]}). Shared between the
+  IIIF manifest generation (iiif/3/manifest.json) and the METS output
+  (mets/document.xml) so both always carry the same labels.
+
+  Resolution order (first match wins):
+  - the resource's `params.label`
+  - a `pageNNN` directory/file name (labelled with the page number)
+  - a `page-<suffix>` directory/file name (labelled with the suffix)
+  - the more specific endpaper names `front-recto`, `front-verso`,
+    `end-recto`, `end-verso` (i18n keys `iiifCanvasFrontEndpaper*`,
+    `iiifCanvasRearEndpaper*`) - these have to be checked before the plain
+    prefixes they start with
+  - the `cover`, `front`, `back`, `top`, `title`, `end` name prefixes
+    (i18n keys `iiifCanvas*`)
+  - audio media type (i18n key `iiifCanvasAudio`)
+  - fallback: the file name (without extension)
+
+  Expects a dict with the keys:
+    resource   the page's front matter `resources` entry (may be nil)
+    slug       the media directory (Image API path directory) or the file
+               base name (without extension)
+    mediatype  optional media main type ("image", "audio", "model"), used
+               for the audio fallback label
+
+  Returns a language map.
+*/ -}}
+
+{{- $resource := index . "resource" -}}
+{{- $slug := printf "%v" (index . "slug" | default "") -}}
+{{- $mediatype := printf "%v" (index . "mediatype" | default "") -}}
+
+{{- $label := dict -}}
+{{- /* The raw 'params.label' value, its truthiness drives the first branch
+      of the chain (an empty string or the number 0 fall through, like the
+      original inline check in iiif/3/manifest.json) */ -}}
+{{- $labelValue := "" -}}
+{{- with $resource -}}
+  {{- $resParams := index . "params" | default dict -}}
+  {{- with index $resParams "label" -}}
+    {{- $labelValue = . -}}
+  {{- end -}}
+{{- end -}}
+{{- if $labelValue -}}
+  {{- $label = dict "none" (slice (printf "%v" $labelValue)) -}}
+{{- else if findRE `page0*(\d+)` $slug -}}
+  {{- /* The optional extension has to be stripped, directory names never carry one */ -}}
+  {{- $label = dict "none" (slice (replaceRE `page0*(\d+)(?:\..*)?$` "$1" $slug)) -}}
+{{- else if findRE `page-(.+)` $slug -}}
+  {{- $label = dict "none" (slice (replaceRE `page-(.+?)(?:\..*)?$` "$1" $slug)) -}}
+{{- else if (hasPrefix $slug "front-recto") -}}
+  {{- $label = partial "functions/iiif/i18n-label.html" (dict "key" "iiifCanvasFrontEndpaperRecto") -}}
+{{- else if (hasPrefix $slug "front-verso") -}}
+  {{- $label = partial "functions/iiif/i18n-label.html" (dict "key" "iiifCanvasFrontEndpaperVerso") -}}
+{{- else if (hasPrefix $slug "end-recto") -}}
+  {{- $label = partial "functions/iiif/i18n-label.html" (dict "key" "iiifCanvasRearEndpaperRecto") -}}
+{{- else if (hasPrefix $slug "end-verso") -}}
+  {{- $label = partial "functions/iiif/i18n-label.html" (dict "key" "iiifCanvasRearEndpaperVerso") -}}
+{{- else if (hasPrefix $slug "cover") -}}
+  {{- $label = partial "functions/iiif/i18n-label.html" (dict "key" "iiifCanvasCover") -}}
+{{- else if (hasPrefix $slug "front") -}}
+  {{- $label = partial "functions/iiif/i18n-label.html" (dict "key" "iiifCanvasFront") -}}
+{{- else if (hasPrefix $slug "back") -}}
+  {{- $label = partial "functions/iiif/i18n-label.html" (dict "key" "iiifCanvasBack") -}}
+{{- else if (hasPrefix $slug "top") -}}
+  {{- $label = partial "functions/iiif/i18n-label.html" (dict "key" "iiifCanvasTop") -}}
+{{- else if (hasPrefix $slug "title") -}}
+  {{- $label = partial "functions/iiif/i18n-label.html" (dict "key" "iiifCanvasTitle") -}}
+{{- else if (hasPrefix $slug "end") -}}
+  {{- $label = partial "functions/iiif/i18n-label.html" (dict "key" "iiifCanvasLastPage") -}}
+{{- else if eq $mediatype "audio" -}}
+  {{- $label = partial "functions/iiif/i18n-label.html" (dict "key" "iiifCanvasAudio") -}}
+{{- else -}}
+  {{- /* Fall back to the file name (without extension) as label */ -}}
+  {{- $label = dict "none" (slice (strings.TrimSuffix (path.Ext $slug) (path.Base $slug))) -}}
+{{- end -}}
+
+{{- return $label -}}

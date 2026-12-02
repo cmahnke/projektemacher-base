@@ -69,6 +69,22 @@
     baseName = "codemeta"
     notAlternative = true
 
+  # METS (Metadata Encoding and Transmission Standard,
+  # https://www.loc.gov/standards/mets/) export for digitised pages. The
+  # template ('layouts/single.mets.xml') wraps MODS 3.7 descriptive metadata
+  # ('dmdSec') and references the full-size images of the page's IIIF Image
+  # API directory structure ('full/full/0/default.jpg') in 'fileSec' and the
+  # physical 'structMap'; front matter 'iiif.structure' entries become the
+  # logical 'structMap'. Pages enable the format via 'outputs' front matter
+  # and require the 'iiif-manifest' output (METS is built from the same
+  # front matter). See 'exampleSite/content/templates/metadata-formats.md'.
+  [outputFormats.mets]
+    mediaType = "application/xml"
+    isPlainText = true
+    isHTML = false
+    baseName = "mets"
+    notAlternative = true
+
   # ResourceSync (ANSI/NISO Z39.99-2017, https://www.openarchives.org/rs/)
   # core capabilities for the 'post' section. The theme ships the
   # templates ('layouts/home.rs-*.xml'); sites enable the formats for

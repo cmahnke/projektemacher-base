@@ -1,0 +1,68 @@
+{{- /*
+  Renders the METS logical 'structMap' chapter divs from the IIIF ranges
+  built by 'iiif/3/structures.html' (the same expansion the manifest
+  generation uses), called from 'mets/document.xml' and recursively from
+  itself.
+
+  Per range (one 'mets:div TYPE="chapter"' each):
+  - the LABEL comes from the range's language map, reduced by
+    'mets/label-string.html' (METS attributes carry no language)
+  - 'Canvas' items of the range become 'mets:mptr' references to the
+    physical div of the canvas (LOCTYPE="OTHER",
+    OTHERLOCTYPE="#<physical div ID>", the DFG-Viewer convention)
+  - 'Range' items become nested chapter divs (recursion)
+
+  The output is assembled as a string (printf/safeHTML) so the XML layout
+  doesn't depend on template whitespace handling; dynamic values are
+  escaped with 'transform.XMLEscape' before they are embedded.
+
+  Expects a dict with the keys:
+    entries    the ranges of one level
+    physIndex  map canvas name -> physical div ID, built by
+               'mets/document.xml' from the emitted physical divs
+    indent     indentation string for the emitted divs
+    page       the page, used for warnings
+
+  Returns the divs as a safe HTML string.
+*/ -}}
+
+{{- $entries := .entries -}}
+{{- $physIndex := .physIndex -}}
+{{- $indent := .indent -}}
+{{- $page := .page -}}
+
+{{- $out := slice -}}
+{{- range $i, $entry := $entries -}}
+  {{- $label := partial "mets/label-string.html" (dict "label" (index $entry "label")) -}}
+  {{- $childRanges := slice -}}
+  {{- $canvasRefs := slice -}}
+  {{- range $item := (index $entry "items" | default slice) -}}
+    {{- $itemType := printf "%v" (index $item "type") -}}
+    {{- if eq $itemType "Range" -}}
+      {{- $childRanges = $childRanges | append $item -}}
+    {{- else if eq $itemType "Canvas" -}}
+      {{- $canvasRefs = $canvasRefs | append $item -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $open := printf "%s<mets:div TYPE=\"chapter\" LABEL=\"%s\">" $indent (transform.XMLEscape $label) -}}
+  {{- if and (not $childRanges) (not $canvasRefs) -}}
+    {{- $out = $out | append (printf "%s/>" (strings.TrimSuffix ">" $open)) -}}
+  {{- else -}}
+    {{- $out = $out | append $open -}}
+    {{- range $item := $canvasRefs -}}
+      {{- $canvas := replaceRE "^.*/canvas/" "" (printf "%v" (index $item "id")) -}}
+      {{- $physId := index $physIndex $canvas -}}
+      {{- if $physId -}}
+        {{- $out = $out | append (printf "%s  <mets:mptr LOCTYPE=\"OTHER\" OTHERLOCTYPE=\"#%s\"/>" $indent (transform.XMLEscape $physId)) -}}
+      {{- else -}}
+        {{- warnf "[mets/logical-divs.xml] Structure references canvas '%s' without a physical div in the METS document of %s (skipped resource?)" $canvas $page.RelPermalink -}}
+      {{- end -}}
+    {{- end -}}
+    {{- with $childRanges -}}
+      {{- $out = $out | append (partial "mets/logical-divs.xml" (dict "entries" . "physIndex" $physIndex "indent" (printf "%s  " $indent) "page" $page)) -}}
+    {{- end -}}
+    {{- $out = $out | append (printf "%s</mets:div>" $indent) -}}
+  {{- end -}}
+{{- end -}}
+
+{{- return (delimit $out "\n") | safeHTML -}}

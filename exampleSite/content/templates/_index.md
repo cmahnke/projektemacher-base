@@ -41,6 +41,7 @@ These templates are selected via the `outputs` front matter or the site `outputs
 | [`geojson`](geojson/) | `section.geojson` | GeoJSON feature collections |
 | [`codemeta`](metadata-formats/) | `single.codemeta.json` | CodeMeta software metadata |
 | [`linkedart`](metadata-formats/) | `single.linkedart.json`, `linked-art-collection.json` | Linked Art metadata |
+| [`mets`](metadata-formats/#mets) | `single.mets.xml` | METS 1.12 export with MODS descriptive metadata, IIIF full-size image references and a physical/logical structMap |
 | `schemaorg` | [`schema-org.json`](metadata-formats/#schemaorg) | schema.org JSON-LD |
 | [`bibtex`](bibtex/) | `single.bib` (reference site only) | BibTeX citation export |
 | [`pdf-article`](pdf-article/) | `single.pdf-article.html`, `baseof.pdf-article.html` (reference site only) | Printable article variant for PDF generation |

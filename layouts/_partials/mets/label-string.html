@@ -1,0 +1,41 @@
+{{- /*
+  Reduces a language map ({lang: [string]} / {none: [string]}, as built by
+  'functions/media/label.html' and 'functions/iiif/i18n-label.html') to a
+  single plain string for XML attribute values (e.g. the METS 'LABEL'
+  attributes, which carry no language information).
+
+  Resolution order (first match wins): the first value of the given (or
+  the site's) language, the first value of the 'none' key, the first value
+  of any key.
+
+  Expects a dict with the keys:
+    label  the language map (a plain value is passed through)
+    lang   optional language key, defaults to the site language
+
+  Returns a string.
+*/ -}}
+
+{{- $label := index . "label" -}}
+{{- $lang := index . "lang" | default site.Language.Lang -}}
+{{- $out := "" -}}
+{{- if reflect.IsMap $label -}}
+  {{- with index $label $lang -}}
+    {{- if gt (len .) 0 -}}{{- $out = printf "%v" (index . 0) -}}{{- end -}}
+  {{- end -}}
+  {{- if eq $out "" -}}
+    {{- with index $label "none" -}}
+      {{- if gt (len .) 0 -}}{{- $out = printf "%v" (index . 0) -}}{{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if eq $out "" -}}
+    {{- range $key, $values := $label -}}
+      {{- if and (eq $out "") (gt (len $values) 0) -}}
+        {{- $out = printf "%v" (index $values 0) -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- else -}}
+  {{- $out = printf "%v" $label -}}
+{{- end -}}
+
+{{- return $out -}}

@@ -160,40 +160,10 @@
   {{- end -}}
   {{- $canvasId := printf "%scanvas/%s" $imageUrlBase $canvas -}}
 
-  {{- $pageLabel := "" -}}
-  {{- if .params.label -}}
-    {{- $pageLabel = dict "none" (slice (printf "%v" .params.label)) -}}
-  {{- else if findRE `page0*(\d+)` $manifestDir -}}
-    {{- /* The optional extension has to be stripped, directory names never carry one */ -}}
-    {{- $pageLabel = dict "none" (slice (replaceRE `page0*(\d+)(?:\..*)?$` "$1" $manifestDir)) -}}
-  {{- else if findRE `page-(.+)` $manifestDir -}}
-    {{- $pageLabel = dict "none" (slice (replaceRE `page-(.+?)(?:\..*)?$` "$1" $manifestDir)) -}}
-  {{- else if (hasPrefix $manifestDir "cover") -}}
-    {{- $pageLabel = partial "functions/iiif/i18n-label.html" (dict "key" "iiifCanvasCover") -}}
-  {{- else if (hasPrefix $manifestDir "front") -}}
-    {{- $pageLabel = partial "functions/iiif/i18n-label.html" (dict "key" "iiifCanvasFront") -}}
-  {{- else if (hasPrefix $manifestDir "back") -}}
-    {{- $pageLabel = partial "functions/iiif/i18n-label.html" (dict "key" "iiifCanvasBack") -}}
-  {{- else if (hasPrefix $manifestDir "top") -}}
-      {{- $pageLabel = partial "functions/iiif/i18n-label.html" (dict "key" "iiifCanvasTop") -}}
-  {{- else if (hasPrefix $manifestDir "title") -}}
-    {{- $pageLabel = partial "functions/iiif/i18n-label.html" (dict "key" "iiifCanvasTitle") -}}
-  {{- else if (hasPrefix $manifestDir "end") -}}
-    {{- $pageLabel = partial "functions/iiif/i18n-label.html" (dict "key" "iiifCanvasLastPage") -}}
-  {{- else if (hasPrefix $manifestDir "front-recto") -}}
-    {{- $pageLabel = partial "functions/iiif/i18n-label.html" (dict "key" "iiifCanvasFrontEndpaperRecto") -}}
-  {{- else if (hasPrefix $manifestDir "front-verso") -}}
-    {{- $pageLabel = partial "functions/iiif/i18n-label.html" (dict "key" "iiifCanvasFrontEndpaperVerso") -}}
-  {{- else if (hasPrefix $manifestDir "end-recto") -}}
-    {{- $pageLabel = partial "functions/iiif/i18n-label.html" (dict "key" "iiifCanvasRearEndpaperRecto") -}}
-  {{- else if (hasPrefix $manifestDir "end-verso") -}}
-    {{- $pageLabel = partial "functions/iiif/i18n-label.html" (dict "key" "iiifCanvasRearEndpaperVerso") -}}
-  {{- else if hasPrefix $mediatype "audio" -}}
-    {{- $pageLabel = partial "functions/iiif/i18n-label.html" (dict "key" "iiifCanvasAudio") -}}
-  {{- else -}}
-    {{- /* Fall back to the file name (without extension) as label */ -}}
-    {{- $pageLabel = dict "none" (slice (strings.TrimSuffix (path.Ext $manifestDir) (path.Base $manifestDir))) -}}
-  {{- end -}}
+  {{- /* The label chain (params.label, pageNNN/page- names, name prefixes,
+        audio) lives in the shared functions/media/label.html partial, the
+        METS output reuses it */ -}}
+  {{- $pageLabel := partial "functions/media/label.html" (dict "resource" . "slug" $manifestDir "mediatype" (index (split $mediatype "/") 0)) -}}
 
   {{- /* 3D models are delegated to the Presentation 4 Scene partial, they can't be painted into a Canvas (no depth) */ -}}
   {{- if $isModel -}}

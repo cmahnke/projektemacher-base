@@ -54,9 +54,36 @@ Templates: `single.linkedart.json` and `linked-art-collection.json`. Render [Lin
     page = ["HTML", "linkedart"]
 ```
 
+## `mets`
+
+Template: `_default/single.mets.xml`. Renders a [METS](https://www.loc.gov/standards/mets/) 1.12 document (`mets.xml`) for digitised pages: the `dmdSec` wraps MODS 3.7 descriptive metadata (title, publication year, language, the plain text page description as abstract, the site as host record), `fileSec` and the physical `structMap` reference the full-size images of the resources' IIIF Image API directory structure (`{dir}/full/full/0/default.jpg` behind the same deployment prefix the manifest generation uses), and the `iiif.structure` front matter entries become the logical `structMap` — chapter divs referencing the physical pages via `mptr` (the DFG-Viewer convention).
+
+### Requirements
+
+- The page needs the `iiif-manifest` output format, the build fails otherwise — the METS document is built from the same front matter (see [IIIF templates](iiif-templates/))
+- Only image resources with a `params.iiif` Image API directory are referenced, other resources (audio, models, plain images) are skipped with a warning — the file URLs are served by the static IIIF deployment, Hugo doesn't generate them
+
+The page labels (in the physical and the logical `structMap`) come from the shared `functions/media/label.html` partial — the same chain the manifest generation uses (resource `params.label`, `pageNNN`/`page-…` names, the `iiifCanvas*` i18n keys).
+
+### Enabling
+
+Per page front matter, alongside the manifest:
+
+```yaml
+outputs: [html, iiif-manifest, mets]
+```
+
+### Validation
+
+```shell
+./themes/projektemacher-base/scripts/validate-mets.sh docs
+```
+
+Validates all `mets.xml` documents against the official [METS](https://www.loc.gov/standards/mets/) 1.12.1 and [MODS](https://www.loc.gov/standards/mods/) 3.7 schemas (downloaded into a cache directory, `xmllint` required). The MODS records of the `dmdSec` elements are validated in a second pass.
+
 ## Validation
 
-The theme ships scripts to validate the generated IIIF and Linked Art documents, they are typically run against the build output after `hugo`:
+The theme ships scripts to validate the generated IIIF, Linked Art and METS documents, they are typically run against the build output after `hugo`:
 
 ```shell
 ./themes/projektemacher-base/scripts/validate-iiif.sh docs
@@ -65,6 +92,7 @@ The theme ships scripts to validate the generated IIIF and Linked Art documents,
 
 - `validate-iiif.sh` uses the [official Presentation API validator](https://github.com/IIIF/presentation-validator) and validates all `manifest.json` and `collection.json` files. The API version is detected from the `@context`, versions 2.0, 2.1, 3.0 and 4.0 (draft) are supported. The validator command can be overridden with `IIIF_VALIDATOR`, the validated versions with `IIIF_VERSIONS`.
 - `validate-linked-art.py` validates single object documents (files named `linkedart.json`) against the official [JSON schemas](https://linked.art/api/1.0/schema_docs/). Collections (type `Set`) are skipped, as the schemas don't cover them. The schema source defaults to the [linked.art repository](https://github.com/linked-art/linked.art/tree/master/docs/api/1.0/schema) and can be changed with `LA_SCHEMA_BASE` or `--schema-base`, e.g. to pin a specific revision. Downloaded schemas can be cached with `LA_SCHEMA_CACHE` or `--cache`.
+- `validate-mets.sh` validates all `mets.xml` documents against the official METS 1.12.1 and MODS 3.7 XML schemas, requires `xmllint`. The schemas are downloaded into a cache directory (`METS_SCHEMA_CACHE`), see the [`mets` section](#mets).
 
 Both scripts expect the Python dependencies from the theme's `requirements.txt` (`iiif-validator` needs to be installed via `pip install git+https://github.com/IIIF/presentation-validator`).
 
