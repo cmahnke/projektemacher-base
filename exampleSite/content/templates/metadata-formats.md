@@ -60,8 +60,9 @@ Template: `_default/single.mets.xml`. Renders a [METS](https://www.loc.gov/stand
 
 ### Requirements
 
-- The page needs the `iiif-manifest` output format, the build fails otherwise — the METS document is built from the same front matter (see [IIIF templates](iiif-templates/))
-- Only image resources with a `params.iiif` Image API directory are referenced, other resources (audio, models, plain images) are skipped with a warning — the file URLs are served by the static IIIF deployment, Hugo doesn't generate them
+- The page's media resources need a `params.iiif` Image API directory — the `FLocat` entries reference the directories' `full/full/0/default.jpg` renditions, the build fails when the page has no such resources, when media can't be represented (audio, 3D models) or when an image resource lacks its Image API directory
+- Resources that are no media at all are skipped (they are no canvases in the manifest generation either)
+- The format is independent of the `iiif-manifest` output — both share the front matter contract (see [IIIF templates](iiif-templates/)); when a page enables the manifest as well, it is referenced as `altRecordID` in the `metsHdr`
 
 The page labels (in the physical and the logical `structMap`) come from the shared `functions/media/label.html` partial — the same chain the manifest generation uses (resource `params.label`, `pageNNN`/`page-…` names, the `iiifCanvas*` i18n keys).
 

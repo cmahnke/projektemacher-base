@@ -75,9 +75,12 @@
   # ('dmdSec') and references the full-size images of the page's IIIF Image
   # API directory structure ('full/full/0/default.jpg') in 'fileSec' and the
   # physical 'structMap'; front matter 'iiif.structure' entries become the
-  # logical 'structMap'. Pages enable the format via 'outputs' front matter
-  # and require the 'iiif-manifest' output (METS is built from the same
-  # front matter). See 'exampleSite/content/templates/metadata-formats.md'.
+  # logical 'structMap'. Pages enable the format via 'outputs' front matter;
+  # the page's media resources need a 'params.iiif' Image API directory
+  # (the build fails otherwise). The format is independent of the
+  # 'iiif-manifest' output - when that is enabled as well, the manifest is
+  # referenced as 'altRecordID'. See
+  # 'exampleSite/content/templates/metadata-formats.md'.
   [outputFormats.mets]
     mediaType = "application/xml"
     isPlainText = true

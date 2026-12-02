@@ -1,8 +1,8 @@
 {{- /*
   METS (Metadata Encoding and Transmission Standard,
-  https://www.loc.gov/standards/mets/) document for a page with an IIIF
-  manifest. The document is built by the 'mets/document.xml' partial from
-  the same front matter the manifest uses:
+  https://www.loc.gov/standards/mets/) document for a page with digitised
+  media. The document is built by the 'mets/document.xml' partial from the
+  page's front matter:
 
   - 'dmdSec' wraps MODS 3.7 descriptive metadata (title, year, language,
     abstract, the site as host record)
@@ -14,15 +14,17 @@
     (expanded by the shared 'iiif/3/structures.html' partial, its ranges
     reference the physical divs)
 
-  Enabled per page via the 'mets' output format (see
-  'exampleSite/content/templates/metadata-formats.md'); pages need the
-  'iiif-manifest' output as well - the METS document is built from the
-  same resources.
+  The format is independent of the 'iiif-manifest' output - it shares the
+  front matter contract (image resources with a 'params.iiif' Image API
+  directory, optional 'iiif.structure' entries), the build fails when a
+  page lacks that data, see 'mets/document.xml'. When the 'iiif-manifest'
+  output is enabled as well, the manifest is referenced as 'altRecordID'.
+
+  Enabled per page via the 'mets' output format, see
+  'exampleSite/content/templates/metadata-formats.md'.
 */ -}}
 {{- if ne .Kind "page" -}}
   {{- errorf "[single.mets.xml] The 'mets' output format is only supported for pages, got kind '%s' for %s" .Kind .RelPermalink -}}
-{{- else if eq (.OutputFormats.Get "iiif-manifest") nil -}}
-  {{- errorf "[single.mets.xml] Page %s enables the 'mets' output format without 'iiif-manifest' - METS is built from the same front matter" .RelPermalink -}}
 {{- else -}}
   {{- partial "mets/document.xml" . -}}
 {{- end -}}
