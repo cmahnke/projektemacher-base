@@ -65,4 +65,4 @@
   {{- end -}}
 {{- end -}}
 
-{{- return (delimit $out "\n") | safeHTML -}}
+{{- return ((delimit $out "\n") | safeHTML) -}}
