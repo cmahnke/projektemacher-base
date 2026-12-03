@@ -203,7 +203,7 @@
     </mets:mdWrap>
   </mets:dmdSec>
   <mets:fileSec>
-    <mets:fileGrp USE="image">
+    <mets:fileGrp USE="DEFAULT">
       {{- range $metsPages }}
       <mets:file ID="{{ index . "fileId" }}" MIMETYPE="{{ index . "mimeType" }}" SEQ="{{ index . "order" }}">
         <mets:FLocat LOCTYPE="URL" xlink:href="{{ index . "url" }}"/>
