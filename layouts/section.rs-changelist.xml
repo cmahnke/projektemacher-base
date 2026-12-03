@@ -1,0 +1,45 @@
+{{- printf "<?xml version=\"1.0\" encoding=\"utf-8\"?>" | safeHTML }}
+{{- /* ResourceSync Change List (capability="changelist", §10.2 of
+       ANSI/NISO Z39.99-2017) — per-section set. Pages of this section
+       whose 'Lastmod' is newer than their creation date
+       ('PublishDate', falling back to 'date'), each entry carrying the
+       change time as the 'datetime' attribute of
+       'rs:md change="updated"', ordered most-recent-first (§10.2).
+       Page selection matches home.rs-resourcelist.xml (drafts excluded
+       by Hugo, metaPage and displayinlist=false excluded explicitly)
+       and is additionally restricted to IIIF entities (has-manifest),
+       so a harvester following the Change List sees only resources with
+       a manifest. Deletions cannot be tracked in static build output.
+       Static build output only; no PHP. */}}
+{{- $pages := .RegularPages.ByDate -}}
+{{- $pages = where $pages "Params.displayinlist" "!=" false -}}
+{{- $pages = where $pages "Params.displayInList" "!=" false -}}
+{{- $pages = where $pages "Params.metaPage" "!=" true -}}
+{{- $filtered := slice -}}
+{{- range $pages -}}
+  {{- if partial "functions/iiif/has-manifest.html" . -}}
+    {{- $filtered = $filtered | append . -}}
+  {{- end -}}
+{{- end -}}
+{{- $pages = $filtered -}}
+{{- $changed := slice -}}
+{{- range $pages -}}
+  {{- if .Lastmod.After .PublishDate -}}
+    {{- $changed = $changed | append . -}}
+  {{- end -}}
+{{- end -}}
+{{- $pages = sort $changed ".Lastmod" "desc" -}}
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:rs="http://www.openarchives.org/rs/terms/">
+{{- with .OutputFormats.Get "rs-capabilitylist" -}}
+  <rs:ln rel="up" href="{{ .Permalink }}" />
+{{- end -}}
+  <rs:md capability="changelist"
+         at="{{ now.Format "2006-01-02T15:04:05Z07:00" }}" />
+{{- range $pages }}
+  <url>
+    <loc>{{ .Permalink }}</loc>
+    <rs:md change="updated" datetime="{{ safeHTML ( .Lastmod.Format "2006-01-02T15:04:05-07:00" ) }}" />
+  </url>
+{{- end }}
+</urlset>

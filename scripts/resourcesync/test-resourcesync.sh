@@ -2,8 +2,9 @@
 #
 # Integration test for the ResourceSync core capabilities ('layouts/
 # home.rs-*.xml'). Builds the example site (hugo assumed on PATH) and
-# checks the generated 'resourcesync.xml', 'capabilitylist.xml' and
-# 'resourcelist.xml' plus their discovery hooks (head link, robots.txt).
+# checks the generated 'resourcesync.xml', 'capabilitylist.xml',
+# 'resourcelist.xml' and 'changelist.xml' plus their discovery hooks
+# (head link, robots.txt).
 #
 # Usage: test-resourcesync.sh [publishDir]
 #   publishDir defaults to 'exampleSite/docs' (the Hugo publishDir of
@@ -139,6 +140,32 @@ check_contains "index.html: resourcesync link" 'rel="resourcesync"' "$INDEX"
 # robots.txt discovers the Resource List (§6.3.4).
 ROBOTS=$(cat "$PUBLISH_DIR/robots.txt" 2>/dev/null)
 check_contains "robots.txt: resourcelist Sitemap directive" "resourcelist.xml" "$ROBOTS"
+
+# --- Change List ----------------------------------------------------------------
+
+check_present "Change List file exists" "$PUBLISH_DIR/changelist.xml"
+CHGL=$(cat "$PUBLISH_DIR/changelist.xml" 2>/dev/null)
+xml_ok "$PUBLISH_DIR/changelist.xml"
+check "Change List: XML well-formed" "0" "$?"
+
+check_contains "Change List: capability" 'capability="changelist"' "$CHGL"
+check_contains "Change List: up link" 'rel="up"' "$CHGL"
+check_contains "Change List: at attribute" 'at="' "$CHGL"
+CHGL_UP=$(echo "$CHGL" | grep -o 'href="[^"]*capabilitylist\.xml"' | head -1)
+check_contains "Change List: up targets capabilitylist.xml" "capabilitylist.xml" "$CHGL_UP"
+check_contains "Capability List: changelist entry" 'capability="changelist"' "$CAPL"
+
+# Change entries use the 'rs:md' change/datetime attributes, not <lastmod>.
+check_contains "Change List: updated change entries" 'change="updated"' "$CHGL"
+NOT_LASTMOD=$(echo "$CHGL" | grep -o '<lastmod>' || true)
+check "Change List: no lastmod elements" "" "$NOT_LASTMOD"
+
+# 'datetime' values use the W3C datetime format (same pattern as <lastmod>).
+BAD_DATETIME=$(echo "$CHGL" | grep -o 'datetime="[^"]*"' | grep -vE 'datetime="[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(-07:00|Z|[+-][0-9]{2}:[0-9]{2})"' || true)
+check "Change List: datetime format" "" "$BAD_DATETIME"
+
+# The demo post carries a lastmod newer than its date, so it must be listed.
+check_contains "Change List: demo post listed" "/post/resourcesync/" "$CHGL"
 
 # --- Summary ------------------------------------------------------------------
 

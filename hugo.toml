@@ -114,6 +114,13 @@
     isHTML = false
     notAlternative = true
 
+  [outputFormats.rs-changelist]
+    mediaType = "application/xml"
+    baseName = "changelist"
+    isPlainText = true
+    isHTML = false
+    notAlternative = true
+
 [module]
   # Minimum Hugo version the theme needs (deprecated APIs are only fixed
   # for Hugo >= 0.168.0); 'theme.toml' 'min_version' carries the same

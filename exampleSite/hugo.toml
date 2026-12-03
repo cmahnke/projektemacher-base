@@ -105,10 +105,11 @@ disablePathToLower = true
 
 [outputs]
   # ResourceSync core capabilities ('/resourcesync.xml',
-  # '/capabilitylist.xml', '/resourcelist.xml') - see
+  # '/capabilitylist.xml', '/resourcelist.xml', '/changelist.xml') - see
   # 'content/templates/resourcesync'.
   home = ["html", "iiif-collection",
-          "rs-description", "rs-capabilitylist", "rs-resourcelist"]
+          "rs-description", "rs-capabilitylist", "rs-resourcelist",
+          "rs-changelist"]
 
 [module]
   # Expose the theme's i18n files as data for the 'i18n strings' page
