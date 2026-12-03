@@ -20,6 +20,8 @@ All of them delegate to the `iiif/3/` partials (and `iiif/4/` for the Presentati
 
 Member pages with a `params.geojson` geometry contribute a feature to the collection's [navPlace](https://iiif.io/api/extension/navplace/) property (one feature per member, aggregating the manifest-level extension) — see the README's [Place information section](https://github.com/cmahnke/projektemacher-base/blob/main/README.md#place-information).
 
+Related: the [`mets`](metadata-formats/#mets) output format builds on the same front matter contract (resources, `iiif.structure` for the logical `structMap`), but is independent of the `iiif-manifest` output — a manifest is only referenced as `altRecordID` in the METS document when the page enables both formats.
+
 ## Presentation API version
 
 The version (3 or 4) is resolved per page with this priority:

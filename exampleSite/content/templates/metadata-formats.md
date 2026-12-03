@@ -31,7 +31,7 @@ The author information comes from the `author`/`authors` front matter or site pa
 
 ## `codemeta`
 
-Template: `_default/single.codemeta.json`. Renders [CodeMeta](https://codemeta.github.io/) JSON for software pages. The metadata is built by the `metadata/codemeta/` partials, which can also parse `CITATION.cff` files (via `parse-cff.html`). The `@id` is set to the permalink of the `codemeta` output format itself.
+Template: `single.codemeta.json`. Renders [CodeMeta](https://codemeta.github.io/) JSON for software pages. The metadata is built by the `metadata/codemeta/` partials, which can also parse `CITATION.cff` files (via `parse-cff.html`). The `@id` is set to the permalink of the `codemeta` output format itself.
 
 ### Enabling
 
@@ -56,7 +56,7 @@ Templates: `single.linkedart.json` and `linked-art-collection.json`. Render [Lin
 
 ## `mets`
 
-Template: `_default/single.mets.xml`. Renders a [METS](https://www.loc.gov/standards/mets/) 1.12 document (`mets.xml`) for digitised pages: the `dmdSec` wraps MODS 3.7 descriptive metadata (title, publication year, language, the plain text page description as abstract, the site as host record), `fileSec` and the physical `structMap` reference the full-size images of the resources' IIIF Image API directory structure (`{dir}/full/full/0/default.jpg` behind the same deployment prefix the manifest generation uses), and the `iiif.structure` front matter entries become the logical `structMap` — chapter divs referencing the physical pages via `mptr` (the DFG-Viewer convention).
+Template: `single.mets.xml`. Renders a [METS](https://www.loc.gov/standards/mets/) 1.12 document (`mets.xml`) for digitised pages: the `dmdSec` wraps MODS 3.7 descriptive metadata (title, publication year, language, the plain text page description as abstract, the site as host record), `fileSec` and the physical `structMap` reference the full-size images of the resources' IIIF Image API directory structure (`{dir}/full/full/0/default.jpg` behind the same deployment prefix the manifest generation uses), and the `iiif.structure` front matter entries become the logical `structMap` — chapter divs referencing the physical pages via `mptr` (the DFG-Viewer convention).
 
 ### Requirements
 
@@ -73,6 +73,8 @@ Per page front matter, alongside the manifest:
 ```yaml
 outputs: [html, iiif-manifest, mets]
 ```
+
+Working examples: [Presentation 3](/iiif/presentation-3/) and [Presentation 3 Structure Nesting](/iiif/presentation-3-nesting/) — the nesting demo covers the logical `structMap` with nested chapter divs.
 
 ### Validation
 
