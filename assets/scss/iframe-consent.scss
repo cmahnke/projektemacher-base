@@ -10,6 +10,20 @@
             padding: 1rem;
         }
 
+        /* Captioned embeds (caption= on html/iframe-consent) show the
+           caption as the first line of the gray overlay content box; it
+           describes the withheld content (e.g. a Street View location) and
+           is hidden together with the overlay once consent is given. */
+        .opt-in-caption {
+            font-size: 1.6rem;
+            font-style: italic;
+            text-align: center;
+            margin: 0 0 1rem;
+            padding: 1rem;
+            background-color: white;
+            border: 1px solid #ccc;
+        }
+
         .opt-in-header {
         }
 
@@ -29,6 +43,17 @@
         .instagram-media {
             display: block;
             margin: 0 auto !important;
+        }
+
+        /* The streetview shortcode wraps its iframe in this figure when a
+           caption= is given; it becomes visible together with the embed
+           after consent and is styled like an image caption. */
+        .streetview-figure {
+            figcaption {
+                font-size: 1.6rem;
+                font-style: italic;
+                margin: 0.5rem 0 0;
+            }
         }
     }
 

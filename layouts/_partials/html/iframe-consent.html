@@ -5,6 +5,10 @@
 {{- with .preview -}}
   {{- $preview = . -}}
 {{- end -}}
+{{- $caption := "" -}}
+{{- with .caption -}}
+  {{- $caption = . -}}
+{{- end -}}
 {{- $cookie := md5 $iframe -}}
 {{- $id := printf "_iframe-%s" (md5 $iframe) -}}
 <div class="iframe-wrapper" id="{{ $id }}">
@@ -12,10 +16,18 @@
     <div class="opt-in">
       <div class="opt-in-overlay">
         {{- $preview | safeHTML -}}
+        {{- if $caption -}}
+        <div class="opt-in-overlay-content">
+          <p class="opt-in-caption">{{- $caption | markdownify | replaceRE "<p>(.*?)</p>" "$1" | safeHTML -}}</p>
+          <h3 class="opt-in-header">{{- i18n "externalContent" -}}</h3>
+          <p class="opt-in-text">{{- i18n "externalContentDescription" -}}</p>
+        </div>
+        {{- else -}}
         <div class="opt-in-overlay-content">
           <h3 class="opt-in-header">{{- i18n "externalContent" -}}</h3>
           <p class="opt-in-text">{{- i18n "externalContentDescription" -}}</p>
         </div>
+        {{- end -}}
       </div>
     </div>
     <div class="iframe-content" id="{{ $id }}-content" aria-live="polite">
@@ -33,7 +45,7 @@
       var expire = 30 * 24 * 60 * 60;
       var overlay = document.querySelector('#{{ $id | safeJS }}').querySelector('.opt-in');
       var toggle = document.querySelector('#{{ $id | safeJS }}').querySelector('.opt-in-switch input');
-      addConsent(toggle, overlay, '{{ $cookie }}', '{{ $iframe }}');
+      addConsent(toggle, overlay, '{{ $cookie }}', {{ $iframe | jsonify | safeJS }});
     });
   </script>
 </div>
