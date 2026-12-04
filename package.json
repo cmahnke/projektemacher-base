@@ -59,7 +59,7 @@
     "axe-core": "^4.14.1",
     "cesium": "1.147.0",
     "cors": "^2.8.6",
-    "cssnano": "^9.9.0",
+    "cssnano": "^10.0.0",
     "doiuse": "^6.0.6",
     "eslint": "~10.16.0",
     "eslint-config-prettier": "~10.1.9",
