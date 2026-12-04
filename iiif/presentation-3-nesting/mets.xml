@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<mets:mets xmlns:mets="http://www.loc.gov/METS/"
+           xmlns:xlink="http://www.w3.org/1999/xlink"
+           xmlns:mods="http://www.loc.gov/mods/v3"
+           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+           xsi:schemaLocation="http://www.loc.gov/METS/ http://www.loc.gov/standards/mets/version112/mets.xsd http://www.loc.gov/mods/v3 http://www.loc.gov/standards/mods/v3/mods-3-7.xsd"
+           OBJID="https://cmahnke.github.io/projektemacher-base/iiif/presentation-3-nesting/"
+           LABEL="Presentation 3 Structure Nesting"
+           TYPE="monograph">
+  <mets:metsHdr CREATEDATE="2026-12-04T22:39:39Z" RECORDSTATUS="complete">
+    <mets:agent ROLE="CREATOR" TYPE="ORGANIZATION">
+      <mets:name>Projektemacher Theme</mets:name>
+    </mets:agent>
+    <mets:altRecordID TYPE="IIIF manifest">https://cmahnke.github.io/projektemacher-base/iiif/presentation-3-nesting/manifest.json</mets:altRecordID>
+  </mets:metsHdr>
+  <mets:dmdSec ID="dmd-1">
+    <mets:mdWrap MDTYPE="MODS" MDTYPEVERSION="3.7">
+      <mets:xmlData>
+        <mods:mods version="3.7">
+          <mods:titleInfo>
+            <mods:title>Presentation 3 Structure Nesting</mods:title>
+          </mods:titleInfo>
+          <mods:typeOfResource>text</mods:typeOfResource>
+          <mods:relatedItem type="host">
+            <mods:titleInfo>
+              <mods:title>Projektemacher Theme</mods:title>
+            </mods:titleInfo>
+            <mods:identifier type="uri">https://cmahnke.github.io/projektemacher-base/</mods:identifier>
+          </mods:relatedItem>
+          <mods:identifier type="uri">https://cmahnke.github.io/projektemacher-base/iiif/presentation-3-nesting/</mods:identifier>
+          <mods:recordInfo>
+            <mods:recordContentSource>Projektemacher Theme</mods:recordContentSource>
+            <mods:recordIdentifier>https://cmahnke.github.io/projektemacher-base/iiif/presentation-3-nesting/</mods:recordIdentifier>
+          </mods:recordInfo>
+        </mods:mods>
+      </mets:xmlData>
+    </mets:mdWrap>
+  </mets:dmdSec>
+  <mets:fileSec>
+    <mets:fileGrp USE="DEFAULT">
+      <mets:file ID="file-page0001" MIMETYPE="image/jpeg" SEQ="1">
+        <mets:FLocat LOCTYPE="URL" xlink:href="https://cmahnke.github.io/projektemacher-base/iiif/presentation-3-nesting/tiles/page0001/full/full/0/default.jpg"/>
+      </mets:file>
+      <mets:file ID="file-page0002" MIMETYPE="image/jpeg" SEQ="2">
+        <mets:FLocat LOCTYPE="URL" xlink:href="https://cmahnke.github.io/projektemacher-base/iiif/presentation-3-nesting/tiles/page0001/full/full/0/default.jpg"/>
+      </mets:file>
+      <mets:file ID="file-page0003" MIMETYPE="image/jpeg" SEQ="3">
+        <mets:FLocat LOCTYPE="URL" xlink:href="https://cmahnke.github.io/projektemacher-base/iiif/presentation-3-nesting/tiles/page0001/full/full/0/default.jpg"/>
+      </mets:file>
+      <mets:file ID="file-page0004" MIMETYPE="image/jpeg" SEQ="4">
+        <mets:FLocat LOCTYPE="URL" xlink:href="https://cmahnke.github.io/projektemacher-base/iiif/presentation-3-nesting/tiles/page0001/full/full/0/default.jpg"/>
+      </mets:file>
+      <mets:file ID="file-page0005" MIMETYPE="image/jpeg" SEQ="5">
+        <mets:FLocat LOCTYPE="URL" xlink:href="https://cmahnke.github.io/projektemacher-base/iiif/presentation-3-nesting/tiles/page0001/full/full/0/default.jpg"/>
+      </mets:file>
+    </mets:fileGrp>
+  </mets:fileSec>
+  <mets:structMap TYPE="physical">
+    <mets:div TYPE="monograph" LABEL="Presentation 3 Structure Nesting" DMDID="dmd-1">
+      <mets:div TYPE="page" ID="phys-page0001" LABEL="tiles/1" ORDER="1">
+        <mets:fptr FILEID="file-page0001"/>
+      </mets:div>
+      <mets:div TYPE="page" ID="phys-page0002" LABEL="tiles/1" ORDER="2">
+        <mets:fptr FILEID="file-page0002"/>
+      </mets:div>
+      <mets:div TYPE="page" ID="phys-page0003" LABEL="tiles/1" ORDER="3">
+        <mets:fptr FILEID="file-page0003"/>
+      </mets:div>
+      <mets:div TYPE="page" ID="phys-page0004" LABEL="tiles/1" ORDER="4">
+        <mets:fptr FILEID="file-page0004"/>
+      </mets:div>
+      <mets:div TYPE="page" ID="phys-page0005" LABEL="tiles/1" ORDER="5">
+        <mets:fptr FILEID="file-page0005"/>
+      </mets:div>
+    </mets:div>
+  </mets:structMap>
+  <mets:structMap TYPE="logical">
+    <mets:div TYPE="monograph" LABEL="Presentation 3 Structure Nesting" DMDID="dmd-1">
+            <mets:div TYPE="chapter" LABEL="Chapter 1">
+        <mets:div TYPE="chapter" LABEL="Chapter 1a">
+          <mets:mptr LOCTYPE="OTHER" OTHERLOCTYPE="#phys-page0002"/>
+        </mets:div>
+        <mets:div TYPE="chapter" LABEL="Chapter 1b">
+          <mets:mptr LOCTYPE="OTHER" OTHERLOCTYPE="#phys-page0003"/>
+        </mets:div>
+      </mets:div>
+      <mets:div TYPE="chapter" LABEL="Part 2">
+        <mets:div TYPE="chapter" LABEL="Chapter 2a">
+          <mets:mptr LOCTYPE="OTHER" OTHERLOCTYPE="#phys-page0003"/>
+          <mets:mptr LOCTYPE="OTHER" OTHERLOCTYPE="#phys-page0004"/>
+        </mets:div>
+        <mets:div TYPE="chapter" LABEL="Chapter 2b">
+          <mets:mptr LOCTYPE="OTHER" OTHERLOCTYPE="#phys-page0004"/>
+        </mets:div>
+      </mets:div>
+      <mets:div TYPE="chapter" LABEL="Appendix">
+        <mets:mptr LOCTYPE="OTHER" OTHERLOCTYPE="#phys-page0005"/>
+      </mets:div>
+    </mets:div>
+  </mets:structMap>
+</mets:mets>
