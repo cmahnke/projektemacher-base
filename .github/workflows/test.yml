@@ -365,11 +365,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        version: ['0.168.0', '0.169.0', 'latest']
+        version: ['0.168.0', '0.169.0', '0.170.1', 'latest']
         include:
           - version: 0.168.0
             args: '--printI18nWarnings --printUnusedTemplates --logLevel=debug'
           - version: 0.169.0
+            args: '--printI18nWarnings --printUnusedTemplates --logLevel=debug'
+          - version: 0.170.1
             args: '--printI18nWarnings --printUnusedTemplates --logLevel=debug'
           - version: latest
             args: '--printI18nWarnings --printUnusedTemplates --logLevel=debug'
