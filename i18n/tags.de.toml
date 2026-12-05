@@ -346,6 +346,9 @@ other = "OCR"
 [ArtHistory]
 other = "Kunstgeschichte"
 
+[Glass]
+other = "Glas"
+
 # Tags for Ric
 [EBay]
 other = "eBay"

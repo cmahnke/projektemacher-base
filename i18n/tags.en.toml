@@ -344,7 +344,10 @@ other = "Interior design"
 other = "OCR"
 
 [ArtHistory]
-other = "Art History]"
+other = "Art history"
+
+[Glass]
+other = "Glass"
 
 # Tags for Ric
 [EBay]
