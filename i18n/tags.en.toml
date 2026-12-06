@@ -349,6 +349,9 @@ other = "Art history"
 [Glass]
 other = "Glass"
 
+[Typeface]
+other = "Typeface"
+
 # Tags for Ric
 [EBay]
 other = "eBay"
