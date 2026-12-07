@@ -78,7 +78,7 @@ other = "Baujahr(e)"
 | `iiifYearOfPublication` | automatic year metadata entry | Year of publication / Erscheinungsjahr |
 | `iiifPlace`, `iiifYear`, `iiifAddress`, `iiifCoordinates` | place metadata entries (see the README, "Place information") | Place/Year/Address/Coordinates — Ort/Jahr/Adresse/Koordinaten |
 | `iiifAttributionLabel` | `requiredStatement` label | Attribution / Namensnennung |
-| `iiifCanvasCover`, `iiifCanvasFront`, `iiifCanvasBack`, `iiifCanvasTop`, `iiifCanvasTitle`, `iiifCanvasLastPage`, `iiifCanvasFrontEndpaperRecto`, `iiifCanvasFrontEndpaperVerso`, `iiifCanvasRearEndpaperRecto`, `iiifCanvasRearEndpaperVerso`, `iiifCanvasAudio` | canvas labels derived from the resource name/directory | Cover, Front, Back, Top, Title, Last page, front/rear endpaper recto/verso, Audio — Deckblatt, Vorderansicht, Rückansicht, Oberseite, Titelseite, Letzte Seite, Vorderes/Hinteres Vorsatzpapier Recto/Verso, Audio |
+| `iiifCanvasCover`, `iiifCanvasFront`, `iiifCanvasBack`, `iiifCanvasTop`, `iiifCanvasTitle`, `iiifCanvasLastPage`, `iiifCanvasFrontEndpaperRecto`, `iiifCanvasFrontEndpaperVerso`, `iiifCanvasRearEndpaperRecto`, `iiifCanvasRearEndpaperVerso`, `iiifCanvasAudio`, `iiifCanvasVideo` | canvas labels derived from the resource name/directory | Cover, Front, Back, Top, Title, Last page, front/rear endpaper recto/verso, Audio, Video — Deckblatt, Vorderansicht, Rückansicht, Oberseite, Titelseite, Letzte Seite, Vorderes/Hinteres Vorsatzpapier Recto/Verso, Audio, Video |
 | `iiifLinkedArtMetadata` | `seeAlso` label on pages with `linkedart` | Linked Art Metadata / Linked-Art-Metadaten |
 | `iiifLeafletFront`, `iiifLeafletBack` | leaflet side canvas and range labels | Front, Back — Vorderseite, Rückseite |
 | `iiifLeafletPage` | default leaflet panel label, `{{ . }}` is the page number | Page {{ . }} / Seite {{ . }} |
@@ -110,7 +110,7 @@ For section manifests, `resources` of the section page itself and of all child p
 
 ### Plain images
 
-The `iiif` path is optional for pages: a resource without it is embedded as a plain image — the canvas references the file itself instead of an Image API service (no `service` entry in the manifest). The canvas label then falls back to the file name without extension. Audio resources work the same way and are emitted as `Sound` bodies. Resources without `params.iiif` that are neither image, audio nor model are skipped with a debug warning. Note that leaflet mode (below) and section manifests still require `params.iiif`.
+The `iiif` path is optional for pages: a resource without it is embedded as a plain image — the canvas references the file itself instead of an Image API service (no `service` entry in the manifest). The canvas label then falls back to the file name without extension. Audio resources work the same way and are emitted as `Sound` bodies. Video resources are emitted as `Video` bodies — a matching poster image (e.g. `video.mp4.jpg` for `video.mp4`) provides the canvas thumbnail and dimensions when present, and the canvas name falls back to the source file name without extension. Resources without `params.iiif` that are neither image, audio, video nor model are skipped with a debug warning. Note that leaflet mode (below) and section manifests still require the `params.iiif` marker (for images the Image API path, for audio and video only as a flag).
 
 ### 3D models
 
@@ -270,7 +270,7 @@ Rules:
   - omitted: the motivation defaults to `highlighting`
 - Hand-written `id`s abort the build — identifiers are generated
 - Annotations are appended to the painting `AnnotationPage` of the target canvas, after the painting annotation
-- Annotations are only supported on image and audio resources (audio only with a resource `name`); 3D models become Presentation 4 Scenes and can't be annotation targets — the build aborts
+- Annotations are only supported on image, audio and video resources (audio canvas names require a resource `name`, video canvas names fall back to the source name without extension); 3D models become Presentation 4 Scenes and can't be annotation targets — the build aborts
 - Annotations are only expanded on pages: section manifests warn and ignore them, leaflet mode ignores them (its canvases are computed), and pre-made manifests don't inject front-matter annotations
 - Tify renders these annotations via the bundled `@projektemacher/tify-plugin-annotorious` plugin
 

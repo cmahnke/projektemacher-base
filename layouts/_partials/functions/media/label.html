@@ -14,15 +14,16 @@
     prefixes they start with
   - the `cover`, `front`, `back`, `top`, `title`, `end` name prefixes
     (i18n keys `iiifCanvas*`)
-  - audio media type (i18n key `iiifCanvasAudio`)
+  - the `audio` media type (i18n key `iiifCanvasAudio`)
+  - the `video` media type (i18n key `iiifCanvasVideo`)
   - fallback: the file name (without extension)
 
   Expects a dict with the keys:
     resource   the page's front matter `resources` entry (may be nil)
     slug       the media directory (Image API path directory) or the file
                base name (without extension)
-    mediatype  optional media main type ("image", "audio", "model"), used
-               for the audio fallback label
+    mediatype  optional media main type ("image", "audio", "video", "model"),
+               used for the audio/video fallback label
 
   Returns a language map.
 */ -}}
@@ -71,6 +72,8 @@
   {{- $label = partial "functions/iiif/i18n-label.html" (dict "key" "iiifCanvasLastPage") -}}
 {{- else if eq $mediatype "audio" -}}
   {{- $label = partial "functions/iiif/i18n-label.html" (dict "key" "iiifCanvasAudio") -}}
+{{- else if eq $mediatype "video" -}}
+  {{- $label = partial "functions/iiif/i18n-label.html" (dict "key" "iiifCanvasVideo") -}}
 {{- else -}}
   {{- /* Fall back to the file name (without extension) as label */ -}}
   {{- $label = dict "none" (slice (strings.TrimSuffix (path.Ext $slug) (path.Base $slug))) -}}

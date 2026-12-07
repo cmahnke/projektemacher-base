@@ -76,6 +76,9 @@ other = "Rear endpaper verso"
 [iiifCanvasAudio]
 other = "Audio"
 
+[iiifCanvasVideo]
+other = "Video"
+
 [iiifLinkedArtMetadata]
 other = "Linked Art Metadata"
 

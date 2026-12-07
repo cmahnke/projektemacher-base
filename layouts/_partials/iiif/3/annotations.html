@@ -41,11 +41,12 @@
   key abort the build). The canvas NAME is derived per the
   `iiif/3/manifest.json` rule (resource `name`, full `params.iiif` directory,
   or plain-image src without extension), so identifiers and targets always
-  match the generated canvas ids — including nested tile paths without a
-  resource `name`, where the basename chain would differ. Audio resources
-  only get a usable canvas with a resource `name`; 3D models become
-  Presentation 4 Scenes (not Canvases) and can't be annotation targets, and
-  `xywh` fragments are only valid on image canvases.
+   match the generated canvas ids — including nested tile paths without a
+   resource `name`, where the basename chain would differ. Audio resources
+   only get a usable canvas with a resource `name` (video canvases fall back
+   to the src without extension); 3D models become
+   Presentation 4 Scenes (not Canvases) and can't be annotation targets, and
+   `xywh` fragments are only valid on image canvases.
 
   Output: dict canvasName → slice of version-aware Annotation dicts, ready to
   be appended to the canvas's AnnotationPage items.
@@ -105,8 +106,8 @@
     {{- if eq $mediaMain "model" -}}
       {{- errorf "[iiif/3/annotations.html] resource '%v' carries annotations, but 3D models become Presentation 4 Scenes and can't be annotation targets (%s)" $src $page.RelPermalink -}}
     {{- end -}}
-    {{- if not (in (slice "image" "audio") $mediaMain) -}}
-      {{- errorf "[iiif/3/annotations.html] resource '%v' carries annotations, but annotations are only supported on image and audio resources (%s)" $src $page.RelPermalink -}}
+    {{- if not (in (slice "image" "audio" "video") $mediaMain) -}}
+      {{- errorf "[iiif/3/annotations.html] resource '%v' carries annotations, but annotations are only supported on image, audio and video resources (%s)" $src $page.RelPermalink -}}
     {{- end -}}
 
     {{- /* Canvas name per the iiif/3/manifest.json rule: the resource's `name`,

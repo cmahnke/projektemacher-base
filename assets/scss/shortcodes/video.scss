@@ -1,0 +1,8 @@
+/* Responsive video player (shortcodes/video): let the player shrink below
+   the viewport width on small screens */
+.html-video {
+    @media (max-width: 35em) {
+        max-width: 100vw;
+        height: auto;
+    }
+}
