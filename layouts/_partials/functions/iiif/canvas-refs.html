@@ -10,8 +10,8 @@
   - the `params.iiif` directory basename
   - the `src` basename (without extension)
 
-  A resource is referenced when its media type is image, audio or model —
-  the same chain `iiif/3/manifest.json` uses for canvas naming.
+  A resource is referenced when its media type is image, audio, video or
+  model — the same chain `iiif/3/manifest.json` uses for canvas naming.
 
   Expects a dict with the key:
     page  the page whose front matter `resources` are indexed
@@ -35,7 +35,7 @@
   {{- end -}}
   {{- $isMedia := false -}}
   {{- with $page.Resources.Get $src -}}
-    {{- if in (slice "image" "audio" "model") (index (split (string .MediaType) "/") 0) -}}
+    {{- if in (slice "image" "audio" "video" "model") (index (split (string .MediaType) "/") 0) -}}
       {{- $isMedia = true -}}
     {{- end -}}
   {{- end -}}

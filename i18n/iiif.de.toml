@@ -76,6 +76,9 @@ other = "Hinteres Vorsatzpapier Verso"
 [iiifCanvasAudio]
 other = "Audio"
 
+[iiifCanvasVideo]
+other = "Video"
+
 [iiifLinkedArtMetadata]
 other = "Linked-Art-Metadaten"
 

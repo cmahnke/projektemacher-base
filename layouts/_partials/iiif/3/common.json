@@ -74,7 +74,10 @@
 {{- with $navPlace -}}
   {{- /* The navPlace context has to be listed before the Presentation context */ -}}
   {{- $context = slice "http://iiif.io/api/extension/navplace/context.json" $context -}}
-  {{- $common = $common | merge (dict "@context" $context "navPlace" $navPlace) -}}
+  {{- /* The new dict comes last: Hugo's pipe reverses argument order and merge
+         keeps the last argument's values, so a piped merge would keep the
+         plain @context string */ -}}
+  {{- $common = merge $common (dict "@context" $context "navPlace" $navPlace) -}}
 {{- end -}}
 
 {{- return $common -}}

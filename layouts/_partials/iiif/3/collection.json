@@ -79,7 +79,10 @@
   {{- $navPlace := partial "iiif/3/navplace-collection.json" (dict "id" (index $collection "id") "entries" $navPlaceEntries) -}}
   {{- with $navPlace -}}
     {{- /* The navPlace context has to be listed before the Presentation context */ -}}
-    {{- $collection = $collection | merge (dict "@context" (slice "http://iiif.io/api/extension/navplace/context.json" "http://iiif.io/api/presentation/3/context.json") "navPlace" .) -}}
+    {{- /* The new dict comes last: Hugo's pipe reverses argument order and merge
+           keeps the last argument's values, so a piped merge would keep the
+           plain @context string */ -}}
+    {{- $collection = merge $collection (dict "@context" (slice "http://iiif.io/api/extension/navplace/context.json" "http://iiif.io/api/presentation/3/context.json") "navPlace" .) -}}
   {{- end -}}
   {{- $collection | jsonify -}}
 {{- end -}}

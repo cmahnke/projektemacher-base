@@ -26,3 +26,6 @@ other = "Diagramm"
 
 [hdrCanvas]
 other = "HDR Canvas"
+
+[videoUnsupported]
+other = "Ihr Browser unterstützt keine integrierten Videos, aber keine Sorge, Sie können <a href=\"{{ .RelPermalink }}\">es herunterladen</a> und mit Ihrem Lieblings-Videoplayer ansehen!"

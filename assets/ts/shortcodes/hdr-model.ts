@@ -8,6 +8,7 @@ import { checkHDRCanvas } from '@projektemacher/hdr-canvas';
 declare global {
   interface HTMLCanvasElement {
     scene?: THREE.Scene;
+    renderer?: THREE.WebGLRenderer | HDRWebGPURenderer;
   }
 }
 
@@ -83,6 +84,10 @@ export function initModel(canvas: HTMLCanvasElement | null, modelUrl: string, _r
   });
 
   canvas.scene = scene;
+  // Exposed for the print pipeline's window.__vivResize hook
+  // (hdr-model.pdf-article.html): the renderer reference is needed to
+  // upscale the canvas backing store before print-to-PDF.
+  canvas.renderer = renderer;
 };
 
 function animate(): void {

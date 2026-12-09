@@ -22,9 +22,9 @@
     DFG-Viewer 'mptr' convention, LOCTYPE="OTHER" OTHERLOCTYPE="#phys-…")
 
   Data contract (the build fails when the page can't satisfy it):
-  - every media resource (image, audio, model - the set the manifest
+  - every media resource (image, audio, video, model - the set the manifest
     generation treats as canvases) has to be an image with a 'params.iiif'
-    Image API directory; audio, models and images without an Image API
+    Image API directory; audio, videos, models and images without an Image API
     directory would silently change the page set compared to the manifest,
     so they abort the build
   - resources that are no media at all (no canvas in the manifest either)

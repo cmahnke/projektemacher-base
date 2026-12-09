@@ -66,7 +66,7 @@
         {{- $previewLoc := path.Join (path.Dir .params.iiif) $fullResImgSuffix -}}
         {{- $res = $childPage.Resources.Get $previewLoc -}}
       {{- end -}}
-      {{- $pageResources := merge . (dict "pagepath" (string $childPage.Path) "res" $res "relpath" (printf "%s/" $relPath)) -}}
+      {{- $pageResources := merge . (dict "pagepath" (string $childPage.Path) "res" $res "relpath" (printf "%s/" $relPath) "ownerpage" $childPage) -}}
 
       {{- $iiifResources = $iiifResources | append $pageResources -}}
     {{- end -}}
@@ -106,7 +106,7 @@
   {{- if and (eq $.Kind "section") (isset $res "res") -}}
     {{- $imageRes = $res.res -}}
   {{- end -}}
-  {{- if and (not .params.iiif) (ne $imageRes nil) (not (or $isModel (in (slice "image" "audio" "model") $imageRes.MediaType.MainType))) -}}
+  {{- if and (not .params.iiif) (ne $imageRes nil) (not (or $isModel (in (slice "image" "audio" "video" "model") $imageRes.MediaType.MainType))) -}}
     {{- if $debug -}}
       {{- warnf "[iiif/3/manifest.json] Skipping non media resource %s for page %s" $res.src $.RelPermalink -}}
     {{- end -}}
@@ -145,6 +145,11 @@
     {{- /* 3D models always derive their slug from the resource path, a params.iiif marker (needed for section manifests) is only used as a flag */ -}}
     {{- $manifestDir = strings.TrimSuffix (path.Ext .src) .src -}}
   {{- else if hasPrefix $mediatype "audio" -}}
+  {{- else if hasPrefix $mediatype "video" -}}
+    {{- /* Video: derive the canvas slug from the resource path without
+          extension (a resource 'name' still wins), no Image API params.iiif
+          marker is involved */ -}}
+    {{- $manifestDir = strings.TrimSuffix (path.Ext .src) .src -}}
   {{ else if .params.iiif }}
     {{- $manifestDir = path.Dir .params.iiif -}}
   {{- else -}}
@@ -198,6 +203,23 @@
     {{- end -}}
     {{- $thumbnail := slice (dict "id" $thumbnailRes.Permalink "format" (string $thumbnailRes.MediaType) "type" "Image" "height" $thumbnailRes.Height "width" $thumbnailRes.Width) -}}
     {{- $canvas = $canvas | merge (dict "thumbnail" $thumbnail "height" $bodyRes.Height "width" $bodyRes.Width) -}}
+  {{- else if eq $imageRes.MediaType.MainType "video" -}}
+    {{- /* Video canvases carry no intrinsic dimensions, a matching poster
+          image ('<src>.jpg' etc., e.g. 'video.mp4.jpg') provides the canvas
+          dimensions and thumbnail when present */ -}}
+    {{- $posterPage := $ -}}
+    {{- if eq $.Kind "section" -}}
+      {{- $posterPage = index $res "ownerpage" | default $ -}}
+    {{- end -}}
+    {{- $posterRes := "" -}}
+    {{- with ($posterPage.Resources.ByType "image").GetMatch (printf "%s.*" .src) -}}
+      {{- $posterRes = partial "functions/images/oriented.html" (dict "image" . "origin" (printf "%s (%s)" $.RelPermalink $manifestDir)) -}}
+    {{- end -}}
+    {{- with $posterRes -}}
+      {{- $thumbnailRes := .Resize "300x" -}}
+      {{- $thumbnail := slice (dict "id" $thumbnailRes.Permalink "format" (string $thumbnailRes.MediaType) "type" "Image" "height" $thumbnailRes.Height "width" $thumbnailRes.Width) -}}
+      {{- $canvas = $canvas | merge (dict "thumbnail" $thumbnail "height" .Height "width" .Width) -}}
+    {{- end -}}
   {{- end -}}
   {{- $annnotationId := printf "%sannotation/%s" $imageUrlBase $manifestDir -}}
 
@@ -218,6 +240,8 @@
     {{- end -}}
   {{ else if eq $imageRes.MediaType.MainType "audio" }}
     {{- $imageId = printf "%s%s" $imageUrlBase .src -}}
+  {{ else if eq $imageRes.MediaType.MainType "video" }}
+    {{- $imageId = printf "%s%s" $imageUrlBase .src -}}
   {{- else -}}
     {{- errorf "[iiif/3/manifest.json] Unsupported media type %s for %s" $imageRes.MediaType.MainType $imageId -}}
   {{- end -}}
@@ -231,6 +255,8 @@
     {{- end -}}
   {{- else if eq $imageRes.MediaType.MainType "audio" -}}
     {{- $body = dict "id" $imageId "type" "Sound" "format" $mediatype -}}
+  {{- else if eq $imageRes.MediaType.MainType "video" -}}
+    {{- $body = dict "id" $imageId "type" "Video" "format" $mediatype -}}
   {{- else -}}
     {{- errorf "[iiif/3/manifest.json] Unsupported media type %s for %s" $imageRes.MediaType.MainType $imageId -}}
   {{- end -}}
