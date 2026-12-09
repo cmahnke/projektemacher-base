@@ -1,3 +1,12 @@
+{{- /* PDF embed via PDFObject: the browser's native PDF viewer renders the
+ * file inline on desktop; on mobile browsers - where PDFObject's UA sniff
+ * disables native embeds - the bundled pdf.js viewer takes over via
+ * PDFJS_URL, so the file renders inline everywhere instead of degrading to
+ * a download link. PDFJS_URL is only passed when the viewer build exists
+ * (scripts/pdfjs.sh → static/pdfjs/web/viewer.html); without it PDFObject
+ * falls back to the fallbackLink. Embeds through the shared addPDFViewer()
+ * wrapper (ts/pdf-viewer.ts) so the pdf.js fallback and the pdfOpenParams
+ * defaults live in one place. */ -}}
 {{- $pdf := "" -}}
 {{- with .Get "pdf" -}}
   {{- $pdf = . -}}
@@ -10,7 +19,7 @@
 
 {{- $class := "pdf-preview" -}}
 {{- with .Get "class" -}}
-  {{- $class = . -}}
+  {{- $class = printf "%s %s" $class . -}}
 {{- end -}}
 
 {{- $download := false -}}
@@ -36,20 +45,29 @@
 
 {{- $id := printf "_pdf-%s" (md5 $pdf) -}}
 
+{{- /* The bundled pdf.js viewer (scripts/pdfjs.sh → static/pdfjs/web/viewer.html)
+ * renders inline PDFs on mobile browsers, where PDFObject's native embed is
+ * unavailable (its UA sniff disables them on all mobile devices). Only pass
+ * PDFJS_URL when the viewer build exists - otherwise PDFObject falls back to
+ * the fallbackLink. */ -}}
+{{- $pdfjsAvailable := fileExists "static/pdfjs/web/viewer.html" -}}
+
 {{- if ne $pdf "" -}}
   <div id="{{ $id | safeHTML }}" class="{{ $class }}"></div>
   <div id="{{ printf `%s-download` $id | safeHTML }}" class="{{ printf `%s-download` $class }}"></div>
   <script>
-    {{/* See https://pdfobject.com/api/ */}}
+    {{/* See https://pdfobject.com/api/ - the PDFJS_URL fallback renders the
+         * bundled pdf.js viewer on mobile browsers */}}
     let options_{{ replace $id "-" "" | safeJS }} = {
       page: {{ $page }},
       pdfOpenParams: {
         zoom: '100%'
       },
       fallbackLink: "<p class='{{ printf `%s-download-fallback` $class }}'><a href='{{ $pdflink }}'>{{ i18n "InlinePDFNotSupported" }}: PDF Download</a></p>"
+      {{- if $pdfjsAvailable }}, PDFJS_URL: '/pdfjs/web/viewer.html'{{- end -}}
     };
     window.addEventListener('DOMContentLoaded', (event) => {
-      PDFObject.embed("{{ $pdflink }}", "#{{ $id }}", options_{{ replace $id "-" "" | safeJS }});
+      addPDFViewer('#{{ $id }}', '{{ $pdflink }}', options_{{ replace $id "-" "" | safeJS }});
     });
   </script>
   {{- if $download -}}
@@ -60,5 +78,5 @@
 {{- end -}}
 
 {{- define "_partials/shortcodes/pdf-preview-metadata.html" -}}
-  {{- (dict "css" slice "js" (slice "ts/pdf-preview.ts") "scss" (slice "scss/pdf-preview.scss")) | jsonify -}}
+  {{- (dict "css" slice "js" (slice "ts/pdf-preview.ts" "ts/pdf-viewer.ts") "scss" (slice "scss/pdf-preview.scss")) | jsonify -}}
 {{- end -}}
