@@ -51,10 +51,9 @@ Utility partials — most of them return a value and are used like functions. Th
 
 ## Miscellaneous
 
-- `get-page-resource.html` — resolves a relative path against a page's resources (input: `path`, `page`; returns the resource URL or `""`). Needed on multilingual sites with `markup.goldmark.duplicateResourceFiles = false`, where shared resources are only published for the default content language — used by the [`render-link` hook](/shortcodes/html/link/) and the `html/link`, `html/link-if-exists`, `html/iframe-consent` and `pdf` shortcodes
+- `get-page-resource.html` — resolves a relative path against a page's resources (input: `path`, `page`; returns the resource URL or `""`). Needed on multilingual sites with `markup.goldmark.duplicateResourceFiles = false`, where shared resources are only published for the default content language — used by the [`render-link` hook](/shortcodes/html/link/) and the `html/link`, `html/link-if-exists` and `html/iframe-consent` shortcodes
 - `html/comment.html` — renders a string as an HTML comment
 - `macros/strip-links.html` — returns a page's content as plain text
 - `macros/remove-shortcodes.txt` — strips shortcode markers from raw content (used by the GeoJSON popups)
 - `fonts/css.html` — publishes font CSS resources (`assets/css/fonts/*.css`); currently emits a build warning, work in progress — see the [font infrastructure note](https://github.com/cmahnke/projektemacher-base#todo) in the README
-- `pdf-viewer.html` — renders a PDF viewer for a page resource named `pdf-viewer` (used by the [`pdf` shortcodes](/shortcodes/pdf/)) plus a download link
 - `geojson/feature.geojson`, `featureCollection.geojson` — GeoJSON assembly, see [GeoJSON template](../geojson/)
