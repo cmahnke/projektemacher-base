@@ -18,3 +18,9 @@ None (inner content only).
 ```text
 {{</* html/comment */>}}This text is only visible in the page source.{{</* /html/comment */>}}
 ```
+
+## Live demo
+
+The following comment is only visible in the page source of this page:
+
+{{< html/comment >}}This text is only visible in the page source.{{< /html/comment >}}

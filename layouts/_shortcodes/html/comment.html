@@ -1,6 +1,3 @@
-{{- $comment := .Inner | safeHTML -}}
-{{- if (.Get "comment") -}}
-  {{- $div = (.Get "comment") -}}
+{{- with .Inner -}}
+	{{- partial "shortcodes/comment.html" $ -}}
 {{- end -}}
-
-{{ (printf "<!-- %s -->" $comment) | safeHTML }}

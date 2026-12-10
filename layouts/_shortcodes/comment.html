@@ -1,0 +1,4 @@
+{{/* Shadow of Hugo's built-in 'comment' shortcode, deprecated in v0.143.0 and removed in a later release — reuses the theme's html/comment implementation, so existing calls render an HTML comment instead of failing */}}
+{{- with .Inner -}}
+	{{- partial "shortcodes/comment.html" $ -}}
+{{- end -}}

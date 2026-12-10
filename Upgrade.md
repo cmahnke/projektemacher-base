@@ -27,6 +27,7 @@ skill](skills/hugo-upgrade/SKILL.md) in `skills/hugo-upgrade/` — its
 | Shortcode SCSS metadata: OpenLayers base CSS not declared by `iiif/iiif` and `maps/osm-vector-tiles` | consumers work around the gap with a global `@use "ol-iiif"` in their `assets/scss/base.scss`: `blaufusstoelpel`, `kraehenbeisser`, `backsteinexpressionismus`, `kleiderbuegel` (`as *`) and `never-built` (with a `$icon-fill` variable override); `christianmahnke`'s `base.scss` carries a stale comment claiming the metadata covers it. Documented as site responsibility in the example site; long term cleanup open — see ["Shortcode SCSS metadata: OpenLayers CSS not covered (needs cleanup)"](#shortcode-scss-metadata-openlayers-css-not-covered-needs-cleanup) | low |
 | IIIF label maps + tag-list translations (Hugo >= 0.168.0) | theme migrated: labels built from i18n keys are language maps covering every site language (`functions/iiif/i18n-label.html`), `tag-list.json` translates tags per language via `Language.Translate` (hugo#7844); min Hugo version raised to 0.168.0. Consumers: raise the submodule; sites with drifted copies of `tag-list.json`, `iiif/3/common.json`, `iiif/3/metadata-place.json`, `iiif/3/required-statement.json`, `iiif/3/manifest.json`, `iiif/3/manifest-leaflet.json` re-sync them — see ["Multilingual IIIF labels and tag translations (Hugo >= 0.168.0)"](#multilingual-iiif-labels-and-tag-translations-hugo--01680) | done (consumer raises pending) |
 | navPlace on collections | theme migrated: `iiif/3/collection.json` aggregates `params.geojson` from member manifest pages into a collection-level `navPlace` FeatureCollection (`iiif/3/navplace-collection.json`, delegating per member to `iiif/3/navplace.json` — site overrides flow through), switching the `@context` the same way manifests do; collections without geo members are unchanged. Additive output change — consumers: raise the submodule, re-run the IIIF validator on collection output | done (consumer raises pending) |
+| Built-in `comment` shortcode (deprecated in Hugo 0.143.0) | theme migrated: `layouts/_shortcodes/comment.html` shadows the built-in and reuses the `html/comment` implementation, so existing `{{< comment >}}` calls render an HTML comment instead of logging the deprecation warning — and keep building once Hugo removes the embedded template the same way it removed `gist` (deprecated 0.143.0, removed 0.156.0). Behaviour change: the built-in discarded the inner content completely, the shadow keeps it in the page source (Hugo's recommended replacement). Known consumer: `christianmahnke` (3 posts × 2 languages, plus the `projektemacher/blogs` mirror) — no content change needed — see ["Shadow the built-in comment shortcode (Hugo >= 0.143.0)"](#shadow-the-built-in-comment-shortcode-hugo--01430) | done (consumer raises pending) |
 
 # IIIF output validation in CI
 
@@ -1023,6 +1024,57 @@ rg -n '^\s*type\s*:' content/
 
 A successful build must not log the Hugo 0.169.0 deprecation warning
 about reserved fields anymore.
+
+# Shadow the built-in comment shortcode (Hugo >= 0.143.0)
+
+Hugo 0.143.0 deprecated the built-in `comment` shortcode ("Please use
+HTML comments instead") and removed it in a later release — the same
+two-step path as `gist` (deprecated in 0.143.0, removed in 0.156.0, since
+then a build error). Every `{{< comment >}}` call logs the warning today
+and would break the build once the embedded template is dropped.
+
+The built-in rendered nothing: it discarded the inner content completely.
+Hugo's recommended replacement — literal HTML comments — keeps the content
+in the page source.
+
+## What changed in the theme
+
+- `layouts/_partials/shortcodes/comment.html`: the shared implementation,
+  wraps `.Inner` in `<!-- … -->`.
+- `layouts/_shortcodes/html/comment.html`: now delegates to the partial;
+  the broken `comment` parameter branch (it assigned to an undeclared
+  `$div` — an execution error if the parameter was ever used) is gone,
+  the documented parameter-free surface is unchanged.
+- `layouts/_shortcodes/comment.html`: new shortcode carrying the
+  built-in's name, delegating to the same partial. Theme shortcodes shadow
+  embedded ones (same mechanism as the theme's `gist`), so existing
+  consumer calls resolve to the theme without a warning.
+- `exampleSite/content/shortcodes/comment.md`: documentation page
+  (hidden from the shortcode list, like `gist`).
+
+## What sites need to do
+
+Nothing is required: raise the theme submodule and the warning disappears;
+existing `{{< comment >}}` content keeps building on every Hugo version.
+Mind the behaviour change: content that was previously stripped from the
+output now appears in the published HTML source. Where that is unwanted,
+delete the block (git history keeps it) or turn it into a literal
+`<!-- … -->` comment to drop the theme dependency for it. The inner
+content must not contain `--`, which would end the HTML comment early.
+Known consumer: `christianmahnke` (`signs/forgotten-whalebones`,
+`post/print-unknown-2`, `post/whalebone-arch-levin-park`, each in German
+and English, plus the `projektemacher/blogs` mirror).
+
+## Verification
+
+```sh
+# No reference to the removed param branch:
+rg -n '\$div' layouts/_shortcodes/html/comment.html
+# The exampleSite build must not log the comment deprecation warning
+# (must return nothing):
+(cd exampleSite && hugo --themesDir ../.. --environment tests) 2>&1 |
+	grep -F 'shortcode was deprecated'
+```
 
 # Mandatory post-upgrade checks
 
