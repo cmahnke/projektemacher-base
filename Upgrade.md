@@ -1073,7 +1073,7 @@ rg -n '\$div' layouts/_shortcodes/html/comment.html
 # The exampleSite build must not log the comment deprecation warning
 # (must return nothing):
 (cd exampleSite && hugo --themesDir ../.. --environment tests) 2>&1 |
-	grep -F 'shortcode was deprecated'
+ grep -F 'shortcode was deprecated'
 ```
 
 # Mandatory post-upgrade checks
