@@ -352,6 +352,9 @@ other = "Glass"
 [Typeface]
 other = "Typeface"
 
+[SpaTown]
+other = "Spa town"
+
 # Tags for Ric
 [EBay]
 other = "eBay"
