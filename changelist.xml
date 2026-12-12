@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:rs="http://www.openarchives.org/rs/terms/">
+  <rs:ln rel="up" href="https://cmahnke.github.io/projektemacher-base/capabilitylist.xml" />
+  <rs:md capability="changelist"
+         at="2026-12-12T07:58:51Z" />
+  <url>
+    <loc>https://cmahnke.github.io/projektemacher-base/post/resourcesync/</loc>
+    <rs:md change="updated" datetime="2025-02-20T00:00:00+00:00" />
+  </url>
+</urlset>

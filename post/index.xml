@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+	<channel>
+		<title>Posts on Projektemacher Theme</title>
+		<link>https://cmahnke.github.io/projektemacher-base/post/</link>
+		<description>Recent content in Posts on Projektemacher Theme</description>
+		<generator>Hugo</generator>
+		<language>en</language>
+		
+			<managingEditor>mail@christianmahnke.de (Christian Mahnke)</managingEditor>
+		
+		
+			<webMaster>mail@christianmahnke.de (Christian Mahnke)</webMaster>
+		
+		
+		
+			<lastBuildDate>Thu, 20 Feb 2025 00:00:00 +0000</lastBuildDate>
+		
+			<atom:link href="https://cmahnke.github.io/projektemacher-base/post/index.xml" rel="self" type="application/rss+xml" />
+			<item>
+				<title>ResourceSync demo post</title>
+				<link>https://cmahnke.github.io/projektemacher-base/post/resourcesync/</link>
+				<pubDate>Wed, 15 Jan 2025 00:00:00 +0000</pubDate><author>mail@christianmahnke.de (Christian Mahnke)</author>
+				<guid>https://cmahnke.github.io/projektemacher-base/post/resourcesync/</guid>
+				<description>&lt;h1 id=&#34;resourcesync-demo-post&#34;&gt;ResourceSync demo post&lt;/h1&gt;&#xA;&lt;p&gt;A regular post in the &lt;code&gt;post&lt;/code&gt; section. The theme&amp;rsquo;s ResourceSync&#xA;Resource List (&lt;code&gt;/resourcelist.xml&lt;/code&gt;, see&#xA;&lt;a href=&#34;https://cmahnke.github.io/projektemacher-base/templates/resourcesync/&#34;&gt;templates/resourcesync&lt;/a&gt;) enumerates exactly&#xA;the pages in this section, so this page appears there with its&#xA;&lt;code&gt;&amp;lt;loc&amp;gt;&lt;/code&gt; and &lt;code&gt;&amp;lt;lastmod&amp;gt;&lt;/code&gt;. Its &lt;code&gt;lastmod&lt;/code&gt; is newer than the creation&#xA;&lt;code&gt;date&lt;/code&gt;, so the Change List (&lt;code&gt;/changelist.xml&lt;/code&gt;) lists it as&#xA;&lt;code&gt;rs:md change=&amp;quot;updated&amp;quot;&lt;/code&gt; — the demo build produces a non-empty&#xA;Change List as well.&lt;/p&gt;&#xA;&lt;p&gt;The example site&amp;rsquo;s documentation content lives in &lt;code&gt;content/posts/&lt;/code&gt;,&#xA;not &lt;code&gt;content/post/&lt;/code&gt;; this page exists so the demo build produces a&#xA;non-empty Resource List.&lt;/p&gt;</description>
+			</item>
+	</channel>
+</rss>
