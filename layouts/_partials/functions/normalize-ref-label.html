@@ -1,0 +1,5 @@
+{{- /* Normalizes a reference label for deduplication and anchor keys:
+  trims surrounding whitespace and trailing periods, collapses internal
+  whitespace, lowercases. */ -}}
+{{- $s := trim . " \t\n\r." -}}
+{{- return lower (replaceRE `\s+` " " $s) -}}

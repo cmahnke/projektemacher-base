@@ -1,5 +1,111 @@
-{{- $id := .Get 0 -}}
-{{- $value := .Get 1 | markdownify -}}
+{{- /* Unified footnote/reference collector.
 
-<sup id="fnref:{{ $id }}" class="foonote-ref-container"><a href="#fn:{{ $id }}" class="footnote-ref" role="doc-noteref">{{ $id }}</a></sup>
-{{ .Page.Store.SetInMap "footnotes" (string $id) $value }}
+  Forms:
+    {{< footnote "text" >}}                                  text-only claim support
+    {{< footnote 2 "text" >}}                                legacy: explicit id/number
+    {{< footnote label="..." content="..." url="..." isbn="..." >}}
+                                                             structured post-only entry
+    {{< footnote cite="key" >}}                              pulls a keyed entry from
+                                                             params.linkedart.references
+
+  Every call renders its superscript marker and appends one entry to the
+  page's ordered footnote store; the combined "Verweise" section is rendered
+  by the page template (article/footnotes.html), never here. Repeated
+  citations of the same entry (same anchor key) share one list entry and
+  number; the first call's data wins. A cite= key that matches no
+  params.linkedart.references entry raises a build warning. */ -}}
+{{- /* The inner (with a closing tag) is the visible link text: the shortcode
+  renders <a href="{url}">Inner</a> plus its marker, replacing a plain
+  markdown link so cited URLs never appear twice in print. */ -}}
+{{- $inner := .Inner -}}
+{{- $rawId := "" -}}
+{{- $text := "" -}}
+{{- with .Get 1 -}}
+  {{- /* two positionals: legacy id + text */ -}}
+  {{- $rawId = $.Get 0 -}}
+  {{- $text = . -}}
+{{- else -}}
+  {{- /* single positional: text without id */ -}}
+  {{- with .Get 0 -}}{{- $text = . -}}{{- end -}}
+{{- end -}}
+{{- $label := .Get "label" -}}
+{{- $content := .Get "content" -}}
+{{- $url := .Get "url" -}}
+{{- $isbn := .Get "isbn" -}}
+{{- $cite := .Get "cite" -}}
+
+{{- $kind := "text" -}}
+{{- if or $label $content $url $isbn $cite -}}
+  {{- $kind = "structured" -}}
+{{- end -}}
+
+{{- if and $cite (not $label) -}}
+  {{- $found := "" -}}
+  {{- range $entry := $.Page.Params.linkedart.references -}}
+    {{- if eq .id $cite -}}{{- $found = $entry -}}{{- end -}}
+  {{- end -}}
+  {{- if $found -}}
+    {{- $label = $found.label -}}
+    {{- with $found.content -}}{{- if not $content -}}{{- $content = . -}}{{- end -}}{{- end -}}
+    {{- with $found.url -}}{{- if not $url -}}{{- $url = . -}}{{- end -}}{{- end -}}
+    {{- with $found.isbn -}}{{- if not $isbn -}}{{- $isbn = . -}}{{- end -}}{{- end -}}
+    {{- if and (not $label) (not $content) (not $url) (not $isbn) -}}
+      {{- /* The cite target exists but carries no displayable data: the
+          footnote line would render empty (see print-georges-braque before
+          the id/data merge). */ -}}
+      {{- warnf "[footnote] cite '%s' in params.linkedart.references of %s has no label, content, url or isbn" $cite $.Page.RelPermalink -}}
+    {{- end -}}
+  {{- else -}}
+    {{- warnf "[footnote] cite '%s' not found in params.linkedart.references of %s" $cite $.Page.RelPermalink -}}
+    {{- $label = $cite -}}
+  {{- end -}}
+{{- end -}}
+
+{{- /* Anchor key: explicit id wins, else cite/label/text derived. */ -}}
+{{- $key := "" -}}
+{{- if $rawId -}}
+  {{- $key = printf "id%v" $rawId -}}
+{{- else if eq $kind "structured" -}}
+  {{- $key = printf "l%x" (hash.FNV32a (partial "functions/normalize-ref-label.html" ($label | default $cite))) -}}
+{{- else -}}
+  {{- $key = printf "t%x" (hash.FNV32a $text) -}}
+{{- end -}}
+
+{{- /* Number: legacy ids keep their number, new entries continue the
+  sequence, repeated keys reuse the existing entry's number. */ -}}
+{{- $list := .Page.Store.Get "footnotes" -}}
+{{- $number := 0 -}}
+{{- if $rawId -}}
+  {{- $number = $rawId | int -}}
+{{- else -}}
+  {{- range $list -}}{{- if gt .number $number -}}{{- $number = .number -}}{{- end -}}{{- end -}}
+  {{- $number = add $number 1 -}}
+{{- end -}}
+{{- range $list -}}{{- if eq .key $key -}}{{- $number = .number -}}{{- end -}}{{- end -}}
+
+{{- $known := false -}}
+{{- range $list -}}{{- if eq .key $key -}}{{- $known = true -}}{{- end -}}{{- end -}}
+{{- if not $known -}}
+  {{- $entry := dict "key" $key "number" $number "kind" $kind -}}
+  {{- with $text -}}{{- $entry = merge $entry (dict "text" .) -}}{{- end -}}
+  {{- with $label -}}{{- $entry = merge $entry (dict "label" .) -}}{{- end -}}
+  {{- with $content -}}{{- $entry = merge $entry (dict "content" .) -}}{{- end -}}
+  {{- with $url -}}{{- $entry = merge $entry (dict "url" .) -}}{{- end -}}
+  {{- with $isbn -}}{{- $entry = merge $entry (dict "isbn" .) -}}{{- end -}}
+  {{- if $list -}}
+    {{- $list = $list | append $entry -}}
+  {{- else -}}
+    {{- $list = slice $entry -}}
+  {{- end -}}
+  {{- .Page.Store.Set "footnotes" $list -}}
+{{- end -}}
+
+{{- if and $inner (eq $kind "structured") -}}
+  {{- if $url -}}
+    <a href="{{ $url | safeURL }}">{{ $inner | safeHTML }}</a><sup id="fnref:{{ $key }}" class="footnote-ref-container"><a href="#fn:{{ $key }}" class="footnote-ref" role="doc-noteref">{{ $number }}</a></sup>
+  {{- else -}}
+    {{ $inner | safeHTML }}<sup id="fnref:{{ $key }}" class="footnote-ref-container"><a href="#fn:{{ $key }}" class="footnote-ref" role="doc-noteref">{{ $number }}</a></sup>
+  {{- end -}}
+{{- else -}}
+  <sup id="fnref:{{ $key }}" class="footnote-ref-container"><a href="#fn:{{ $key }}" class="footnote-ref" role="doc-noteref">{{ $number }}</a></sup>
+{{- end -}}

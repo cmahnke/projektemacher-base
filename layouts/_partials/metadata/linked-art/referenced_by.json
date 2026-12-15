@@ -10,8 +10,18 @@
   {{- range $reference := $references -}}
     {{- $label := .label -}}
     {{- $content := .content -}}
-    {{/* Statements are embedded, they can't carry an id */}}
-    {{- $referencedBy = $referencedBy | append (dict "type" "LinguisticObject" "_label" $label "classified_as" $classifiedAs "content" $content "format" "text/plain") -}}
+    {{- if not $content -}}
+      {{- /* content is required by the API Statement schema: entries without
+          it (bare cite keys, url-only references) are skipped here, they
+          still render in the HTML footnotes. */ -}}
+      {{- warnf "[metadata/linked-art/referenced_by.json] reference without content skipped for %s: %#v" $context.RelPermalink $reference -}}
+      {{- continue -}}
+    {{- end -}}
+    {{- $entry := dict "type" "LinguisticObject" "classified_as" $classifiedAs "content" $content "format" "text/plain" -}}
+    {{- with $label -}}
+      {{- $entry = merge $entry (dict "_label" .) -}}
+    {{- end -}}
+    {{- $referencedBy = $referencedBy | append $entry -}}
   {{- end -}}
 {{- end -}}
 {{- return $referencedBy -}}
