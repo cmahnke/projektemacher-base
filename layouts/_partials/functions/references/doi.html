@@ -1,0 +1,19 @@
+{{- /* Prettifies a reference url for display: doi.org urls render the DOI
+  as link text, Zenodo record urls carry their DOI derivably
+  (10.5281/zenodo.<record id>) — both are prefixed with "DOI: ". Any other
+  url is returned unchanged. Called with the url string, returns a dict
+  with "prefix" ("DOI: " or "") and "text" (the display/link text). */ -}}
+{{- $url := . -}}
+{{- $linkText := $url -}}
+{{- $prefix := "" -}}
+{{- if hasPrefix $url "https://doi.org/" -}}
+  {{- $linkText = strings.TrimPrefix "https://doi.org/" $url -}}
+  {{- $prefix = "DOI: " -}}
+{{- else if strings.Contains $url "zenodo.org/records/" -}}
+  {{- $zenodoId := findRESubmatch `records/(\d+)` $url 1 -}}
+  {{- with $zenodoId -}}
+    {{- $linkText = printf "10.5281/zenodo.%s" (index (index . 0) 1) -}}
+    {{- $prefix = "DOI: " -}}
+  {{- end -}}
+{{- end -}}
+{{- return dict "prefix" $prefix "text" $linkText -}}

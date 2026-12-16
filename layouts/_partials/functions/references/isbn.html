@@ -1,0 +1,4 @@
+{{- /* Returns the ISBN resolver url for the given ISBN. The resolver
+  pattern comes from the language-specific i18n 'isbn_resolver' key
+  (e.g. a Wikipedia BookSources lookup). */ -}}
+{{- return i18n "isbn_resolver" (dict "isbn" .) -}}

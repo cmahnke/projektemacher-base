@@ -21,13 +21,13 @@ The optional first line of the body can start with `#` followed by a JSON object
 ## Example
 
 ````text
-{{</* chart caption="Posts per year" class="wide" >}}
+{{</* chart caption="Posts per year" class="wide" */>}}
 # {"type": "bar", "scale": true}
 | Year | Posts |
 |------|-------|
 | 2023 | 12    |
 | 2024 | 30    |
-{{< /chart */>}}
+{{</* /chart */>}}
 ````
 
 ## Assets

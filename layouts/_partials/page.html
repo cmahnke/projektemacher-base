@@ -15,5 +15,6 @@
           </div>
           {{- partial "meta/tags.html" . -}}
         </div>
+        {{- partial "references/footnotes.html" (dict "page" . "print" false) -}}
     {{- end -}}
 </div>

@@ -10,7 +10,7 @@
 
   Every call renders its superscript marker and appends one entry to the
   page's ordered footnote store; the combined "Verweise" section is rendered
-  by the page template (article/footnotes.html), never here. Repeated
+  by the page template (references/footnotes.html), never here. Repeated
   citations of the same entry (same anchor key) share one list entry and
   number; the first call's data wins. A cite= key that matches no
   params.linkedart.references entry raises a build warning. */ -}}
@@ -66,7 +66,7 @@
 {{- if $rawId -}}
   {{- $key = printf "id%v" $rawId -}}
 {{- else if eq $kind "structured" -}}
-  {{- $key = printf "l%x" (hash.FNV32a (partial "functions/normalize-ref-label.html" ($label | default $cite))) -}}
+  {{- $key = printf "l%x" (hash.FNV32a (partial "functions/references/normalize-ref-label.html" ($label | default $cite))) -}}
 {{- else -}}
   {{- $key = printf "t%x" (hash.FNV32a $text) -}}
 {{- end -}}

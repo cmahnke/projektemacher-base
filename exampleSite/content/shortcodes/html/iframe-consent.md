@@ -14,6 +14,7 @@ GDPR consent wrapper for embedded iframes: renders an overlay ("external content
 | Parameter | Type | Required | Purpose |
 |---|---|---|---|
 | `preview` | string | no | HTML (e.g. an image) shown on the overlay before consent |
+| `caption` | string | no | Caption (markdownified) shown on the overlay above the "external content" notice |
 
 The inner content is the `<iframe>` markup (passed through `safeHTML`).
 

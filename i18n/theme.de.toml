@@ -150,3 +150,10 @@ other = "Sonstiges"
 
 [paginationNavigation]
 other = "Seitennavigation"
+
+# References section (references/footnotes.html, footnote shortcode)
+[references]
+other = "Verweise"
+
+[isbn_resolver]
+other = "https://de.wikipedia.org/wiki/Spezial:ISBN-Suche/{{ .isbn }}"

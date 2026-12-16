@@ -29,12 +29,12 @@ Images with `.hdr.` in their filename link to the HDR image on the default langu
 ## Example
 
 ```text
-{{</* gallery >}}
+{{</* gallery */>}}
 [
   { "src": "image-1.jpg", "alt": "First image" },
   { "src": "image-2.jpg", "alt": "Second image", "scalePreview": false }
 ]
-{{< /gallery */>}}
+{{</* /gallery */>}}
 ```
 
 ## Assets

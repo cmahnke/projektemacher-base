@@ -1,17 +1,47 @@
+{{- /* Renders the page-bottom notes for the print build, called via
+  print/pb footnotes="true". Reads the page's ordered footnote store filled
+  by the footnote shortcode (text and structured entries, sorted by number);
+  text entries are stored raw and markdownified here, structured entries
+  render their full record (bold label, content, ISBN, url) the same way the
+  print twin of the shortcode composes its inline notes. Punycode domains
+  are rewritten to their Unicode form; remaining xn-- labels raise a build
+  warning. The store is deleted afterwards so entries never leak into other
+  pages or output formats. */ -}}
 {{- $domains := dict "xn--kleiderbgel-0hb.xn--blaufusstlpel-qmb.de" "kleiderbügel.blaufusstölpel.de" -}}
 {{- $context := . -}}
 {{- with .Page.Store.Get "footnotes" -}}
-    {{- $list := . -}}
+    {{- $list := sort . "number" "asc" -}}
     <div class="footnote-container">
-        {{- range  $key, $value := $list -}}
-            {{- $target := $value -}}
-            {{- range $from, $to := $domains -}}
-                {{- $target = replace $target $from $to -}}
+        {{- range $list -}}
+            {{- if eq .kind "text" -}}
+                {{- $note := .text | markdownify -}}
+                {{- range $from, $to := $domains -}}
+                    {{- $note = replace $note $from $to -}}
+                {{- end -}}
+                {{- if strings.Contains $note "xn--" -}}
+                    {{- warnf "[print/footnotes.html] Invalid Punicode domain name in footnote: %s for post %s" .text $context.RelPermalink -}}
+                {{- end -}}
+                <span class="footnote-number">{{ .number }}</span>: <span class="footnote-content">{{ $note | safeHTML }}</span><br/>
+            {{- else -}}
+                {{- $note := "" -}}
+                {{- with .label -}}{{- $note = printf "<span style=\"font-weight: bold;\">%s</span>" . -}}{{- end -}}
+                {{- with .content -}}
+                    {{- if $note -}}{{- $note = printf "%s: %s" $note . -}}{{- else -}}{{- $note = . -}}{{- end -}}
+                {{- end -}}
+                {{- with .isbn -}}
+                    {{- if $note -}}{{- $note = printf "%s — ISBN %s" $note . -}}{{- else -}}{{- $note = printf "ISBN %s" . -}}{{- end -}}
+                {{- end -}}
+                {{- with .url -}}
+                    {{- if $note -}}{{- $note = printf "%s — <a href=\"%s\">%s</a>" $note . . -}}{{- else -}}{{- $note = printf "<a href=\"%s\">%s</a>" . . -}}{{- end -}}
+                {{- end -}}
+                {{- range $from, $to := $domains -}}
+                    {{- $note = replace $note $from $to -}}
+                {{- end -}}
+                {{- if strings.Contains $note "xn--" -}}
+                    {{- warnf "[print/footnotes.html] Invalid Punicode domain name in footnote: %s for post %s" .label $context.RelPermalink -}}
+                {{- end -}}
+                <span class="footnote-number">{{ .number }}</span>: <span class="footnote-content">{{ $note | safeHTML }}</span><br/>
             {{- end -}}
-            {{- if strings.Contains $target "xn--" -}}
-                {{- warnf "[print/footnotes.html] Invalid Punicode domain name in footnote: %s for post %s" $value $context.RelPermalink -}}
-            {{- end -}}
-            <span class="footnote-number">{{ $key }}</span>: <span class="footnote-content">{{ $target | safeHTML }}</span><br/>
         {{- end -}}
     </div>
 {{- end -}}

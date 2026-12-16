@@ -25,9 +25,10 @@ skill](skills/hugo-upgrade/SKILL.md) in `skills/hugo-upgrade/` — its
 | Image shortcodes: configurable output format (`format` parameter / `[params.images]`) | opt-in; defaults keep the historical output, non-processable images (SVG, JXL, …) now pass through unchanged instead of failing the build — see ["Image shortcodes: configurable output formats"](#image-shortcodes-configurable-output-formats) | informational |
 | Automated accessibility checks | theme ships no CI gate, only a ready-to-run reference implementation (`npm run check:a11y` / `npm run check:lighthouse`) — sites copy and adapt the setup to their own tooling — see ["Add accessibility checks"](#add-accessibility-checks) | informational |
 | Shortcode SCSS metadata: OpenLayers base CSS not declared by `iiif/iiif` and `maps/osm-vector-tiles` | consumers work around the gap with a global `@use "ol-iiif"` in their `assets/scss/base.scss`: `blaufusstoelpel`, `kraehenbeisser`, `backsteinexpressionismus`, `kleiderbuegel` (`as *`) and `never-built` (with a `$icon-fill` variable override); `christianmahnke`'s `base.scss` carries a stale comment claiming the metadata covers it. Documented as site responsibility in the example site; long term cleanup open — see ["Shortcode SCSS metadata: OpenLayers CSS not covered (needs cleanup)"](#shortcode-scss-metadata-openlayers-css-not-covered-needs-cleanup) | low |
-| IIIF label maps + tag-list translations (Hugo >= 0.168.0) | theme migrated: labels built from i18n keys are language maps covering every site language (`functions/iiif/i18n-label.html`), `tag-list.json` translates tags per language via `Language.Translate` (hugo#7844); min Hugo version raised to 0.168.0. Consumers: raise the submodule; sites with drifted copies of `tag-list.json`, `iiif/3/common.json`, `iiif/3/metadata-place.json`, `iiif/3/required-statement.json`, `iiif/3/manifest.json`, `iiif/3/manifest-leaflet.json` re-sync them — see ["Multilingual IIIF labels and tag translations (Hugo >= 0.168.0)"](#multilingual-iiif-labels-and-tag-translations-hugo--01680) | done (consumer raises pending) |
+| IIIF label maps + tag-list translations (Hugo >= 0.168.0) | theme migrated: labels built from i18n keys are language maps covering every site language (`functions/iiif/i18n-label.html`), `tag-list.json` translates tags per language via `Language.Translate` (hugo#7844); min Hugo version raised to 0.168.0, later to 0.169.0. Consumers: raise the submodule; sites with drifted copies of `tag-list.json`, `iiif/3/common.json`, `iiif/3/metadata-place.json`, `iiif/3/required-statement.json`, `iiif/3/manifest.json`, `iiif/3/manifest-leaflet.json` re-sync them — see ["Multilingual IIIF labels and tag translations (Hugo >= 0.168.0)"](#multilingual-iiif-labels-and-tag-translations-hugo--01680) | done (consumer raises pending) |
 | navPlace on collections | theme migrated: `iiif/3/collection.json` aggregates `params.geojson` from member manifest pages into a collection-level `navPlace` FeatureCollection (`iiif/3/navplace-collection.json`, delegating per member to `iiif/3/navplace.json` — site overrides flow through), switching the `@context` the same way manifests do; collections without geo members are unchanged. Additive output change — consumers: raise the submodule, re-run the IIIF validator on collection output | done (consumer raises pending) |
 | Built-in `comment` shortcode (deprecated in Hugo 0.143.0) | theme migrated: `layouts/_shortcodes/comment.html` shadows the built-in and reuses the `html/comment` implementation, so existing `{{< comment >}}` calls render an HTML comment instead of logging the deprecation warning — and keep building once Hugo removes the embedded template the same way it removed `gist` (deprecated 0.143.0, removed 0.156.0). Behaviour change: the built-in discarded the inner content completely, the shadow keeps it in the page source (Hugo's recommended replacement). Known consumer: `christianmahnke` (3 posts × 2 languages, plus the `projektemacher/blogs` mirror) — no content change needed — see ["Shadow the built-in comment shortcode (Hugo >= 0.143.0)"](#shadow-the-built-in-comment-shortcode-hugo--01430) | done (consumer raises pending) |
+| `footnote` shortcode rewrite (2026-12-15) | theme migrated: the unified footnote/reference collector reads `.Inner`, so every `{{< footnote … >}}` call must be closed (`{{< /footnote >}}`) or self-closed (`{{< footnote … />}}`) — unclosed calls fail the build with `shortcode "footnote" must be closed or self-closed`. The page store format changed from an id→text map (`Store.SetInMap`) to an ordered list of entries (`key`/`number`/`kind` plus `text`/`label`/`content`/`url`/`isbn`); the combined references section is rendered by the page template (`references/footnotes.html`, ported from the `christianmahnke` site as a reusable template), and `footnote-list.html` / `_partials/print/footnotes.html` read the new store format — shared helpers live in `functions/references/` (label normalization, DOI url prettifier, ISBN resolver via the i18n `isbn_resolver` key). New invocation forms (text-only positional, structured `label`/`content`/`url`/`isbn`, `cite=` against `params.linkedart.references`) — see ["Rewrite the `footnote` shortcode"](#rewrite-the-footnote-shortcode) | done (consumer assessment pending) |
 
 # IIIF output validation in CI
 
@@ -154,7 +155,10 @@ Hugo 0.168.0 shipped [`Language.Translate`](https://gohugo.io/methods/language/t
 object can now translate strings using its own translation table, so every
 language can be translated from any language context. The theme adopted it
 and raised its minimum Hugo version to 0.168.0 (`theme.toml` `min_version`
-and `hugo.toml` `[module.hugoVersion]`).
+and `hugo.toml` `[module.hugoVersion]`). The minimum was subsequently
+raised to 0.169.0 in all three places (2026-12-11) — 0.169.0 ships the
+Go 1.27.3 certificate trust fix and template security hardening — and
+0.168.0 was dropped from the test matrix.
 
 Changes:
 
@@ -179,7 +183,7 @@ Changes:
 
 ## What sites need to do
 
-Raise the submodule and rebuild. Sites on Hugo < 0.168.0 fail the build.
+Raise the submodule and rebuild. Sites on Hugo < 0.169.0 fail the build.
 Sites with drifted copies of the touched files (`tag-list.json`,
 `iiif/3/common.json`, `iiif/3/metadata-place.json`,
 `iiif/3/required-statement.json`, `iiif/3/manifest.json`,
@@ -1074,6 +1078,64 @@ rg -n '\$div' layouts/_shortcodes/html/comment.html
 # (must return nothing):
 (cd exampleSite && hugo --themesDir ../.. --environment tests) 2>&1 |
  grep -F 'shortcode was deprecated'
+```
+
+# Rewrite the `footnote` shortcode
+
+The `footnote` shortcode was rewritten into a unified footnote/reference
+collector (`c3ec0dcab`, 2026-12-15): every call renders its superscript
+marker and appends one entry to the page's ordered footnote store; the
+combined list is rendered separately — by `footnote-list` on normal pages
+and by `print/pb footnotes="true"` in the print build. The rewrite changes
+the shortcode's contract:
+
+- **`.Inner` requirement (breaking):** the template reads `.Inner`, so
+  every call must be closed or self-closed. Bare `{{< footnote 1 "text" >}}`
+  calls fail the build with `shortcode "footnote" must be closed or
+  self-closed` — change them to `{{< footnote 1 "text" />}}`, or pair them
+  with `{{< /footnote >}}` (paired calls supply the visible link text of
+  structured entries).
+- **Store format (breaking):** the store value changed from an id→text map
+  (`Store.SetInMap "footnotes" …`) to an ordered list of entries
+  (`key`/`number`/`kind`, plus `text`/`label`/`content`/`url`/`isbn`).
+  The combined references section is rendered by the page template via the
+  new `references/footnotes.html` partial — ported from the `christianmahnke`
+  site's implementation as a reusable theme template; it also appends
+  unmarked `params.linkedart.references` entries as a bibliography tail and
+  deletes the store after rendering. `footnote-list.html` and
+  `_partials/print/footnotes.html` read the new store format as well. The
+  shared helpers live in `functions/references/`:
+  `normalize-ref-label.html` (moved there), the `doi.html` url prettifier
+  (doi.org/Zenodo links render as DOIs) and the `isbn.html` resolver backed
+  by the i18n `isbn_resolver` key (Wikipedia BookSources lookups, added to
+  the theme's i18n fragments alongside `references`).
+- **New invocation forms:** a text-only positional form, structured
+  `label=`/`content=`/`url=`/`isbn=` entries, and `cite="key"` pulling a
+  keyed entry from the page's `params.linkedart.references` front matter
+  (unmatched or data-less keys raise build warnings). Repeated citations
+  share one list entry and number via anchor keys (`id…`/`l…`/`t…`,
+  label normalization through the new
+  `functions/normalize-ref-label.html` partial).
+- The legacy two-positional form keeps working. All forms are documented
+  in [exampleSite/content/shortcodes/footnote.md](exampleSite/content/shortcodes/footnote.md).
+
+## What sites need to do
+
+Replace bare `{{< footnote … >}}` calls with self-closed `{{< footnote …
+/>}}` calls (or paired calls) — otherwise the build fails. Sites with
+drifted copies of `footnote-list.html`, `_partials/print/footnotes.html`
+or `functions/normalize-ref-label.html` re-sync them (the theme moved the
+latter to `functions/references/normalize-ref-label.html`; site-local
+copies keep working, `christianmahnke` carries its own). Consumers using
+the `footnote` shortcode: to be assessed.
+
+## Verification
+
+```sh
+# The exampleSite build must not log the unclosed-shortcode error
+# (must return nothing):
+(cd exampleSite && hugo --themesDir ../.. --environment tests) 2>&1 |
+ grep -F 'must be closed or self-closed'
 ```
 
 # Mandatory post-upgrade checks

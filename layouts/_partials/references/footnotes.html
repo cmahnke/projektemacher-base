@@ -1,0 +1,78 @@
+{{- /* Renders the combined "Verweise/References" section as flat lines from
+  two sources:
+
+  1. The page's ordered footnote store, filled by the footnote shortcode
+     (text-only claim support and structured inline entries, marker-referenced,
+     numbered by the shortcode in document order). These lines carry the
+     fn: anchors and back-refs for their markers.
+  2. params.linkedart.references - the curated bibliography that is also
+     exported to the LinkedArt JSON. Unmarked entries are appended with
+     continuing numbers; they have no in-text markers.
+
+  A linkedart entry whose normalized label matches a structured store entry
+  is skipped (the store entry already carries its data via cite=/label=).
+  Every entry renders as one line (number + content) in a single
+  .footnote-container, so line height and width are uniform. Text entries
+  are stored raw and markdownified at render time; the store is deleted
+  afterwards so output formats never leak entries into each other. Called
+  with (dict "page" . "print" true|false); the markup is identical for both.
+  Renders nothing without entries. */ -}}
+{{- $page := .page -}}
+{{- $print := .print -}}
+{{- $store := $page.Store.Get "footnotes" -}}
+{{- $la := $page.Params.linkedart.references -}}
+
+{{- $lines := slice -}}
+{{- $max := 0 -}}
+{{- range $e := $store -}}
+  {{- $lines = $lines | append $e -}}
+  {{- if gt $e.number $max -}}{{- $max = $e.number -}}{{- end -}}
+{{- end -}}
+{{- with $la -}}
+  {{- range $entry := . -}}
+    {{- $norm := partial "functions/references/normalize-ref-label.html" ($entry.label | default "") -}}
+    {{- $matched := false -}}
+    {{- range $store -}}
+      {{- if and (eq .kind "structured") (eq (partial "functions/references/normalize-ref-label.html" (.label | default "")) $norm) -}}
+        {{- $matched = true -}}
+      {{- end -}}
+    {{- end -}}
+    {{- if not $matched -}}
+      {{- $max = add $max 1 -}}
+      {{- $lines = $lines | append (dict
+          "key" (printf "b%x" (hash.FNV32a $norm))
+          "number" $max
+          "kind" "bibliography"
+          "label" $entry.label
+          "content" $entry.content
+          "url" $entry.url
+          "isbn" $entry.isbn) -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+
+{{- /* Print renders no Verweise block: the page-bottom notes (the
+    .footnote spans from the print path) carry the full records there. */ -}}
+{{- if and $lines (not $print) -}}
+  {{- $page.Store.Set "hasReferences" true -}}
+  <div class="references-heading">{{ i18n "references" }}</div>
+  <div class="footnote-container">
+    <hr>
+    {{- range $lines -}}
+      {{- if eq .kind "text" -}}
+        <p id="fn:{{ .key }}" class="footnote-line"><span class="footnote-number">{{ .number }}</span>: <span class="footnote-content">{{ .text | markdownify | replaceRE `<span class="footnote[^"]*">.*?</span>` "" | safeHTML }}</span>&nbsp;<a href="#fnref:{{ .key }}" class="footnote-backref" role="doc-backlink">↩︎</a></p>
+      {{- else -}}
+        {{- $contentParts := slice -}}
+        {{- with .label -}}{{- $contentParts = $contentParts | append . -}}{{- end -}}
+        {{- with .content -}}{{- $contentParts = $contentParts | append (printf ": %s" .) -}}{{- end -}}
+        {{- with .isbn -}}{{- $contentParts = $contentParts | append (printf " — ISBN <a class=\"literature-isbn-link\" href=\"%s\">%s</a>" (partial "functions/references/isbn.html" .) .) -}}{{- end -}}
+        {{- with .url -}}
+          {{- $pretty := partial "functions/references/doi.html" . -}}
+          {{- $contentParts = $contentParts | append (printf " — %s<a href=\"%s\">%s</a>" $pretty.prefix . $pretty.text) -}}
+        {{- end -}}
+        <p{{ if ne .kind "bibliography" }} id="fn:{{ .key }}"{{ end }} class="footnote-line"><span class="footnote-number">{{ .number }}</span>: <span class="footnote-content">{{ delimit $contentParts "" | safeHTML }}</span>{{ if ne .kind "bibliography" }}&nbsp;<a href="#fnref:{{ .key }}" class="footnote-backref" role="doc-backlink">↩︎</a>{{ end }}</p>
+      {{- end -}}
+    {{- end -}}
+  </div>
+{{- end -}}
+{{- $page.Store.Delete "footnotes" -}}
