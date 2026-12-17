@@ -462,8 +462,13 @@ class Post:
             lang = None
         if hasattr(self, "post") and lang in self.post:
             self.post[lang].metadata[key] = value
+            # Warning: frontmatter.dump re-serializes the whole file and
+            # cannot preserve comments, quoting or datetime formats; it
+            # only keeps key order with sort_keys=False (PyYAML sorts by
+            # default). Callers needing byte-exact updates must patch the
+            # raw front matter text instead (see scripts/zenodo.py).
             with open(self.files[lang], "w", encoding="utf-8") as f:
-                frontmatter.dump(self.post[lang], f)
+                frontmatter.dump(self.post[lang], f, sort_keys=False)
 
     def getResources(self, lang=None):
         lang = self._resolveLang(lang)
