@@ -1,7 +1,7 @@
 {
   "dependencies": {
     "@allmaps/iiif-parser": "^1.0.0-beta.49",
-    "@maplibre/maplibre-gl-style-spec": "^27.3.0",
+    "@maplibre/maplibre-gl-style-spec": "^27.4.0",
     "@pagefind/modular-ui": "1.6.0",
     "@projektemacher/code-citation-lint": "^0.1.1",
     "@projektemacher/hdr-canvas": "^0.4.0",
@@ -85,7 +85,7 @@
     "postcss-mixins": "^12.1.2",
     "postcss-preset-env": "^11.6.3",
     "postcss-utilities": "^0.8.4",
-    "prettier": "^3.10.2",
+    "prettier": "^3.10.3",
     "puppeteer": "^26.1.0",
     "purgecss": "^9.1.0",
     "react": "^19.3.1",
