@@ -1,0 +1,9 @@
+{{- /* Screen-only wrapper: renders its inner content on the website, but the
+ * print build emits nothing for it (the pdf-article twin
+ * no-print.pdf-article.html produces no output). Use it for content that
+ * only makes sense while a browser is loading or processing something -
+ * e.g. the "Es kann etwas dauern, bis der Graph geladen und berechnet
+ * wurde." note before the graph-viz shortcode. Inner markdown is rendered
+ * as a block (details.html's pattern), so the screen output matches the
+ * unwrapped paragraph exactly. */ -}}
+{{ .Inner | .Page.RenderString (dict "display" "block") -}}
