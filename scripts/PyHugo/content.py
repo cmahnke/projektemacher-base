@@ -192,22 +192,24 @@ class Site:
         def _load_dir(path):
             if not os.path.exists(path) or not os.path.isdir(path):
                 return
-            for file in os.listdir(path):
-                if not file.endswith(".toml"):
-                    continue
-                # Language is the last dotted segment of the stem (theme.en.toml -> en, en.toml -> en)
-                stem = os.path.splitext(file)[0]
-                parts = stem.split(".")
-                lang = parts[-1] if len(parts) > 1 else parts[0]
-                if not lang:
-                    logging.debug(f"Skipping i18n file '{file}' without language suffix")
-                    continue
-                with open(os.path.join(path, file), "r") as f:
-                    data = toml.load(f)
-                    for key, value in data.items():
-                        if key not in translations:
-                            translations[key] = {}
-                        translations[key][lang] = value
+            # Recursive: fragments may live in subdirectories (e.g. tags/*.de.toml)
+            for root, _dirs, files in os.walk(path):
+                for file in files:
+                    if not file.endswith(".toml"):
+                        continue
+                    # Language is the last dotted segment of the stem (theme.en.toml -> en, en.toml -> en)
+                    stem = os.path.splitext(file)[0]
+                    parts = stem.split(".")
+                    lang = parts[-1] if len(parts) > 1 else parts[0]
+                    if not lang:
+                        logging.debug(f"Skipping i18n file '{file}' without language suffix")
+                        continue
+                    with open(os.path.join(root, file), "r") as f:
+                        data = toml.load(f)
+                        for key, value in data.items():
+                            if key not in translations:
+                                translations[key] = {}
+                            translations[key][lang] = value
 
         themes = self.config.get("theme", [])
         if isinstance(themes, str):

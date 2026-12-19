@@ -1,0 +1,25 @@
+# Tags for never-built
+
+[high-rise]
+other = "High-rise"
+
+[residential-area]
+other = "Residential area"
+
+[university]
+other = "University"
+
+[infrastructure]
+other = "Infrastructure"
+
+[transport]
+other = "Transport"
+
+[medical-center]
+other = "Medical center"
+
+[commercial]
+other = "Commercial"
+
+[frame]
+other = "Frame"

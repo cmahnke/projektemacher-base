@@ -1,0 +1,136 @@
+[Tag]
+other = "Tag"
+
+[Tags]
+other = "Tags"
+
+# Tags
+[bookEndPaper]
+other = "Page end paper"
+
+[bookendpaper]
+other = "Page end paper"
+
+[Bookendpaper]
+other = "Page end paper"
+
+[Book]
+other = "Book"
+
+[book]
+other = "Book"
+
+[Wallpaper]
+other = "Wallpaper"
+
+[wallpaper]
+other = "Wallpaper"
+
+[Work]
+other = "Work"
+
+[work]
+other = "Work"
+
+[font]
+other = "Font"
+
+[Font]
+other = "Font"
+
+[sheet]
+other = "Sheet"
+
+[Sheet]
+other = "Sheet"
+
+[singleFind]
+other = "Single find"
+
+[singlefind]
+other = "Single find"
+
+[portfolio]
+other = "Portfolio"
+
+[Portfolio]
+other = "Portfolio"
+
+[postcard]
+other = "Postcard"
+
+[Postcard]
+other = "Postcard"
+
+[magazine]
+other = "Magazine"
+
+[Magazine]
+other = "Magazine"
+
+[Magazin]
+other = "Magazine"
+
+# Photography related
+
+[Camera]
+other = "Camera"
+
+[Film]
+other = "Film"
+
+[WikidataEntries]
+other = "Wikidata entries"
+
+[WikidataEntry]
+other = "Wikidata entry"
+
+# Multi-site tags
+
+[Featured]
+other = "Featured"
+
+[featured]
+other = "Featured"
+
+[photo]
+other = "Photo"
+
+[drawing]
+other = "Drawing"
+
+[digitalImages]
+other = "Digital images"
+
+[status]
+other = "Status"
+
+[eBay]
+other = "eBay"
+
+[IIIF]
+other = "IIIF"
+
+[3D]
+other = "3D"
+
+[Hugo]
+other = "Hugo"
+
+[Link]
+other = "Link"
+
+[Hotel]
+other = "Hotel"
+
+["Lost Place"]
+other = "Lost Place"
+
+["Work in progress"]
+other = "Work in progress"
+
+[Japan]
+other = "Japan"
+
+[Ornamental]
+other = "Ornamental"

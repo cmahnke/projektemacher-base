@@ -1,0 +1,25 @@
+# Tags for yaapb
+
+["Expired Film"]
+other = "Expired Film"
+
+["Found Film"]
+other = "Found Film"
+
+["Found Negative"]
+other = "Found Negative"
+
+["Disposable Camera"]
+other = "Disposable Camera"
+
+["Cherry blossom"]
+other = "Cherry blossom"
+
+[Night]
+other = "Night"
+
+[Sunset]
+other = "Sunset"
+
+[Spring]
+other = "Spring"

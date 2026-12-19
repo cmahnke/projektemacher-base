@@ -1,0 +1,199 @@
+# Color tags
+
+[White]
+other = "Weiß"
+
+[white]
+other = "Weiß"
+
+[Cream]
+other = "Creme"
+
+[cream]
+other = "Creme"
+
+[Beige]
+other = "Beige"
+
+[beige]
+other = "Beige"
+
+[Brown]
+other = "Braun"
+
+[brown]
+other = "Braun"
+
+[Grey]
+other = "Grau"
+
+[grey]
+other = "Grau"
+
+[Gray]
+other = "Grau"
+
+[Black]
+other = "Schwarz"
+
+[black]
+other = "Schwarz"
+
+[Red]
+other = "Rot"
+
+[red]
+other = "Rot"
+
+[Pink]
+other = "Rosa"
+
+[pink]
+other = "Rosa"
+
+[Orange]
+other = "Orange"
+
+[orange]
+other = "Orange"
+
+[Yellow]
+other = "Gelb"
+
+[yellow]
+other = "Gelb"
+
+[Ochre]
+other = "Ocker"
+
+[ochre]
+other = "Ocker"
+
+[Gold]
+other = "Gold"
+
+[gold]
+other = "Gold"
+
+[Green]
+other = "Grün"
+
+[green]
+other = "Grün"
+
+[Olive]
+other = "Oliv"
+
+[olive]
+other = "Oliv"
+
+[Turquoise]
+other = "Türkis"
+
+[turquoise]
+other = "Türkis"
+
+[Blue]
+other = "Blau"
+
+[blue]
+other = "Blau"
+
+[Violet]
+other = "Violett"
+
+[violet]
+other = "Violett"
+
+[Magenta]
+other = "Magenta"
+
+[magenta]
+other = "Magenta"
+
+[Silver]
+other = "Silber"
+
+[silver]
+other = "Silber"
+
+[Sepia]
+other = "Sepia"
+
+[sepia]
+other = "Sepia"
+
+[Multicolored]
+other = "Mehrfarbig"
+
+[multicolored]
+other = "Mehrfarbig"
+
+# Pattern tags
+
+[Floral]
+other = "Blumenmuster"
+
+[floral]
+other = "Blumenmuster"
+
+[Geometric]
+other = "Geometrisch"
+
+[geometric]
+other = "Geometrisch"
+
+[Stripes]
+other = "Gestreift"
+
+[stripes]
+other = "Gestreift"
+
+[Dots]
+other = "Gepunktet"
+
+[dots]
+other = "Gepunktet"
+
+[Figurative]
+other = "Figürlich"
+
+[figurative]
+other = "Figürlich"
+
+[Marble]
+other = "Marmoriert"
+
+[marble]
+other = "Marmoriert"
+
+[Grid]
+other = "Raster"
+
+[grid]
+other = "Raster"
+
+[Damask]
+other = "Damast"
+
+[damask]
+other = "Damast"
+
+[Abstract]
+other = "Abstrakt"
+
+[abstract]
+other = "Abstrakt"
+
+[Border]
+other = "Bordüre"
+
+[border]
+other = "Bordüre"
+
+[Plain]
+other = "Unifarben"
+
+[plain]
+other = "Unifarben"
+

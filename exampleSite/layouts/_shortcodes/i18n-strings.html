@@ -9,10 +9,39 @@
   - '<lang>.toml'            — merged language file
   - '<id>.<lang>.toml'       — i18n fragment (merged into '<lang>.toml' by
                                scripts/init/i18n.sh at build time)
+  - '<dir>/<id>.<lang>.toml' — fragment in a subdirectory (e.g. the per-blog
+                               tag fragments in 'tags/'); one level of
+                               nesting is flattened below.
 */}}
 {{- $data := hugo.Data.i18n -}}
 {{- if not $data -}}
   {{- errorf "[shortcodes/i18n-strings.html] No i18n data found — is the module mount 'i18n' -> 'data/i18n' configured?" -}}
+{{- end -}}
+
+{{- /* Flatten the data map into (path, strings) entries: a top-level entry
+       whose values are translation entries ('other'/'one') is a file, any
+       other map is a subdirectory whose children are files. */ -}}
+{{- $files := slice -}}
+{{- range $k1, $v1 := $data -}}
+  {{- if reflect.IsMap $v1 -}}
+    {{- $isFile := false -}}
+    {{- range $v1 -}}
+      {{- if reflect.IsMap . -}}
+        {{- if or (isset . "other") (isset . "one") -}}
+          {{- $isFile = true -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+    {{- if $isFile -}}
+      {{- $files = $files | append (dict "path" $k1 "strings" $v1) -}}
+    {{- else -}}
+      {{- range $k2, $v2 := $v1 -}}
+        {{- if reflect.IsMap $v2 -}}
+          {{- $files = $files | append (dict "path" (printf "%s.%s" $k1 $k2) "strings" $v2) -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
 {{- end -}}
 
 {{- /* Collect the languages and their merged strings from the file name
@@ -20,16 +49,14 @@
        ('<lang>.toml') take precedence over fragments ('<id>.<lang>.toml'). */ -}}
 {{- $langs := slice -}}
 {{- $langMap := dict -}}
-{{- range $fileKey, $value := $data -}}
-  {{- $parts := split $fileKey "." -}}
+{{- range $file := $files -}}
+  {{- $parts := split $file.path "." -}}
   {{- $lang := index $parts (sub (len $parts) 1) -}}
   {{- if not (in $langs $lang) -}}
     {{- $langs = $langs | append $lang -}}
   {{- end -}}
-  {{- if reflect.IsMap $value -}}
-    {{- $cur := default (dict) (index $langMap $lang) -}}
-    {{- $langMap = merge $langMap (dict $lang (merge $cur $value)) -}}
-  {{- end -}}
+  {{- $cur := default (dict) (index $langMap $lang) -}}
+  {{- $langMap = merge $langMap (dict $lang (merge $cur $file.strings)) -}}
 {{- end -}}
 {{- $langs = sort $langs -}}
 

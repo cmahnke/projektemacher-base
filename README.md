@@ -258,13 +258,13 @@ migration guide.
 
 ## i18n language files (IMPORTANT: run before building)
 
-The `i18n/` directory contains source fragments named `<id>.<lang>.toml` (e.g. `iiif.en.toml`, `theme.de.toml`). The merged files `i18n/en.toml` and `i18n/de.toml` are **generated** (gitignored) and are what Hugo actually loads.
+The `i18n/` directory contains source fragments named `<id>.<lang>.toml` (e.g. `iiif.en.toml`, `theme.de.toml`). The tag translations are split analogously and live in the `tags/` subdirectory: `tags/common.<lang>.toml` holds the shared/multi-site tags, and there is one fragment per blog (`christianmahnke`, `ric`, `vintagereality`, `yaapb`, `never-built`, `kinderbuecher`, `labs`, `vorsatzpapier`, `schriftmuster`). The merged files `i18n/en.toml` and `i18n/de.toml` are **generated** (gitignored) and are what Hugo actually loads.
 
 ```
 ./scripts/init/i18n.sh i18n
 ```
 
-This merges all fragments into `i18n/<lang>.toml` and **deletes the fragments from the worktree** in the process. CI always runs this before any Hugo build (see `.github/workflows/test.yml` and `.github/workflows/deploy.yaml`).
+This merges all fragments into `i18n/<lang>.toml` and **deletes the fragments from the worktree** in the process. CI always runs this before any Hugo build (see `.github/workflows/test.yml` and `.github/workflows/deploy.yaml`). The merging itself lives in `scripts/merge-i18n.py` (invoked by the `i18n.sh` wrapper, `--keep` keeps the fragments); a key defined in two fragments of the same language is a hard error instead of silently producing invalid TOML.
 
 **Gotcha:** if the fragment files are present at build time (e.g. after `git checkout` / `git restore` of `i18n/`), multilingual site builds (exampleSite) fail with a cryptic error like:
 
@@ -272,9 +272,9 @@ This merges all fragments into `i18n/<lang>.toml` and **deletes the fragments fr
 ERROR error building site: "art-x-3d.de": language: tag is not well-formed
 ```
 
-That's Hugo's i18n loader parsing the fragment filename `3d.de.toml` as a BCP47 language tag (Go maps the unknown base `3d` to the private-use tag `art-x-3d`). Fix: make sure the fragments are deleted before building — if `i18n/de.toml`/`i18n/en.toml` already exist the merge script skips and leaves them, so either delete the `*.<lang>.toml` fragments manually or remove the merged files and re-run `./scripts/init/i18n.sh i18n`.
+That's Hugo's i18n loader parsing the fragment filename `3d.de.toml` as a BCP47 language tag (Go maps the unknown base `3d` to the private-use tag `art-x-3d`). Fix: make sure the fragments are deleted before building — re-running the merge script removes them (an already existing merged `<lang>.toml` is regenerated with a warning instead of being kept).
 
-**Translation completeness:** CI runs `python ./scripts/check_i18n.py i18n` (the `test_i18n` job) which fails when any language is missing keys that another language defines. The check works on merged files and unmerged fragments alike, so it can also be run locally:
+**Translation completeness:** CI runs `python ./scripts/check_i18n.py i18n` (the `test_i18n` job) which fails when any language is missing keys that another language defines, when a fragment defines different keys per language, or when a key is defined in more than one fragment of a language. The job also runs `python ./scripts/test-merge-i18n.py`, a smoke test that merges copies of the fragments and asserts the output (including rejection of duplicate keys). Both checks work on merged files and unmerged fragments alike, so they can also be run locally:
 
 ```
 python ./scripts/check_i18n.py i18n

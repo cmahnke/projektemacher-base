@@ -1,0 +1,48 @@
+# Font family tags for schriftmuster.projektemacher.org
+# English CamelCase tag keys, English display names
+
+[Antiqua]
+other = "Antiqua"
+
+[Blackletter]
+other = "Blackletter"
+
+[Calligraphy]
+other = "Calligraphy"
+
+[Chancery]
+other = "Chancery"
+
+[Cursive]
+other = "Cursive"
+
+[Egyptienne]
+other = "Egyptienne"
+
+[Fraktur]
+other = "Fraktur"
+
+[Initial]
+other = "Initial"
+
+[Kurrent]
+other = "Kurrent"
+
+[RoundHand]
+other = "Round hand"
+
+[RusticCapital]
+other = "Rustic capitals"
+
+[SansSerif]
+other = "Sans serif"
+
+[Schwabacher]
+other = "Schwabacher"
+
+[Silhouette]
+other = "Silhouette"
+
+[Uncial]
+other = "Uncial"
+
