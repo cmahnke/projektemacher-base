@@ -356,9 +356,6 @@ jobs:
         uses: actions/setup-python@v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
-      - name: Install Python dependencies
-        run: |
-          pip install toml
       - name: Check for missing translations
         run: |
           python ./scripts/check_i18n.py i18n
