@@ -7,7 +7,7 @@ iiif
 iiif_prezi3
 icalendar
 pylint
-qrcode ~=8.2
+qrcode ~=8.3
 cairosvg
 svgutils
 #svgutils @ git+https://github.com/btel/svg_utils@1cc5b888f265407d2ea3b1f93c95b2efd29c611c
