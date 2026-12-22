@@ -19,9 +19,13 @@
   markdown link so cited URLs never appear twice in print. */ -}}
 {{- $inner := .Inner -}}
 {{- $rawId := "" -}}
+{{- $legacy := false -}}
 {{- $text := "" -}}
 {{- with .Get 1 -}}
-  {{- /* two positionals: legacy id + text */ -}}
+  {{- /* two positionals: legacy id + text. Presence of the second
+    positional (not $rawId truthiness — an explicit id of 0 is falsy)
+    marks the legacy form. */ -}}
+  {{- $legacy = true -}}
   {{- $rawId = $.Get 0 -}}
   {{- $text = . -}}
 {{- else -}}
@@ -63,7 +67,7 @@
 
 {{- /* Anchor key: explicit id wins, else cite/label/text derived. */ -}}
 {{- $key := "" -}}
-{{- if $rawId -}}
+{{- if $legacy -}}
   {{- $key = printf "id%v" $rawId -}}
 {{- else if eq $kind "structured" -}}
   {{- $key = printf "l%x" (hash.FNV32a (partial "functions/references/normalize-ref-label.html" ($label | default $cite))) -}}
@@ -71,41 +75,12 @@
   {{- $key = printf "t%x" (hash.FNV32a $text) -}}
 {{- end -}}
 
-{{- /* Number: legacy ids keep their number, new entries continue the
-  sequence, repeated keys reuse the existing entry's number. */ -}}
-{{- $list := .Page.Store.Get "footnotes" -}}
+{{- /* Numbering, store append and marker rendering live in the shared
+  collector (also used by the bibtex shortcode): legacy ids keep their
+  number, new entries continue the sequence, repeated keys reuse the
+  existing entry's number and append nothing. */ -}}
 {{- $number := 0 -}}
-{{- if $rawId -}}
+{{- if $legacy -}}
   {{- $number = $rawId | int -}}
-{{- else -}}
-  {{- range $list -}}{{- if gt .number $number -}}{{- $number = .number -}}{{- end -}}{{- end -}}
-  {{- $number = add $number 1 -}}
 {{- end -}}
-{{- range $list -}}{{- if eq .key $key -}}{{- $number = .number -}}{{- end -}}{{- end -}}
-
-{{- $known := false -}}
-{{- range $list -}}{{- if eq .key $key -}}{{- $known = true -}}{{- end -}}{{- end -}}
-{{- if not $known -}}
-  {{- $entry := dict "key" $key "number" $number "kind" $kind -}}
-  {{- with $text -}}{{- $entry = merge $entry (dict "text" .) -}}{{- end -}}
-  {{- with $label -}}{{- $entry = merge $entry (dict "label" .) -}}{{- end -}}
-  {{- with $content -}}{{- $entry = merge $entry (dict "content" .) -}}{{- end -}}
-  {{- with $url -}}{{- $entry = merge $entry (dict "url" .) -}}{{- end -}}
-  {{- with $isbn -}}{{- $entry = merge $entry (dict "isbn" .) -}}{{- end -}}
-  {{- if $list -}}
-    {{- $list = $list | append $entry -}}
-  {{- else -}}
-    {{- $list = slice $entry -}}
-  {{- end -}}
-  {{- .Page.Store.Set "footnotes" $list -}}
-{{- end -}}
-
-{{- if and $inner (eq $kind "structured") -}}
-  {{- if $url -}}
-    <a href="{{ $url | safeURL }}">{{ $inner | safeHTML }}</a><sup id="fnref:{{ $key }}" class="footnote-ref-container"><a href="#fn:{{ $key }}" class="footnote-ref" role="doc-noteref">{{ $number }}</a></sup>
-  {{- else -}}
-    {{ $inner | safeHTML }}<sup id="fnref:{{ $key }}" class="footnote-ref-container"><a href="#fn:{{ $key }}" class="footnote-ref" role="doc-noteref">{{ $number }}</a></sup>
-  {{- end -}}
-{{- else -}}
-  <sup id="fnref:{{ $key }}" class="footnote-ref-container"><a href="#fn:{{ $key }}" class="footnote-ref" role="doc-noteref">{{ $number }}</a></sup>
-{{- end -}}
+{{- partial "references/collect-entry.html" (dict "page" .Page "key" $key "number" $number "auto" (not $legacy) "kind" $kind "text" $text "label" $label "content" $content "url" $url "isbn" $isbn "inner" $inner) -}}

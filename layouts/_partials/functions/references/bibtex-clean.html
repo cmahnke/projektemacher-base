@@ -1,0 +1,12 @@
+{{- /* Normalizes a raw BibTeX field value for display: collapses all
+  whitespace run (including line breaks) to single spaces, strips the
+  remaining braces (case-protection markers from the captured value)
+  and trims. Called with the captured string, returns the cleaned
+  string. */ -}}
+{{- $s := trim . " \t\n\r" -}}
+{{- /* replaceRE takes the input last (pipe-safe); strings.Replace takes
+  it first, so those calls must not be piped. */ -}}
+{{- $s = $s | replaceRE `\s+` " " -}}
+{{- $s = replace $s "{" "" -}}
+{{- $s = replace $s "}" "" -}}
+{{- return trim $s " " -}}

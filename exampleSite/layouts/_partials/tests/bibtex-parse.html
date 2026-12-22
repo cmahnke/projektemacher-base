@@ -1,0 +1,118 @@
+{{- /* Fixture tests for functions/references/parse-bibtex.html, run by the
+  tests page (hugo --environment tests) via layouts/_partials/runner.html.
+  Each fixture renders PASS/FAIL below and failures also warnf with the
+  got/expected values; any failure fails the build via errorf at the end
+  (this partial only runs in the tests environment, so production builds
+  are unaffected). Note: the unbalanced-field fixture (8) emits an
+  expected "[bibtex] field 'author' ..." warning from the parser. */ -}}
+{{- $failures := 0 -}}
+<h3>bibtex-parse fixtures</h3>
+<ul>
+
+{{- /* 1: single-line @book, depth-2 case protection, ISBN */ -}}
+{{- $single := partial "functions/references/parse-bibtex.html" "@book{doe2020, author = {Doe, John}, title = {The {Example} Book}, publisher = {Example Press}, year = {2020}, isbn = {978-3-16-148410-0}}" -}}
+{{- if and $single.ok (eq $single.label "Doe 2020") (eq $single.content "John Doe: The Example Book. Example Press, 2020") (eq $single.url "") (eq $single.isbn "978-3-16-148410-0") -}}
+  <li>PASS 1: single-line @book (label/content/isbn)</li>
+{{- else -}}
+  {{- $failures = add $failures 1 -}}
+  {{- warnf "[bibtex-parse tests] fixture 1 failed: got %#v" $single -}}
+  <li>FAIL 1: single-line @book — see build log</li>
+{{- end -}}
+
+{{- /* 2: same entry, pretty-printed multi-line — must parse identically */ -}}
+{{- $multi := partial "functions/references/parse-bibtex.html" "@book{doe2020,\n\tauthor = {Doe, John},\n\ttitle = {The {Example} Book},\n\tpublisher = {Example Press},\n\tyear = {2020},\n\tisbn = {978-3-16-148410-0},\n}" -}}
+{{- if and $multi.ok (eq $multi.type $single.type) (eq $multi.key $single.key) (eq $multi.label $single.label) (eq $multi.content $single.content) (eq $multi.url $single.url) (eq $multi.isbn $single.isbn) -}}
+  <li>PASS 2: multi-line formatting parses identically to fixture 1</li>
+{{- else -}}
+  {{- $failures = add $failures 1 -}}
+  {{- warnf "[bibtex-parse tests] fixture 2 failed: got %#v, expected same fields as %#v" $multi $single -}}
+  <li>FAIL 2: multi-line formatting differs — see build log</li>
+{{- end -}}
+
+{{- /* 3: CRLF line endings, breaks around '=' and before values */ -}}
+{{- $crlf := partial "functions/references/parse-bibtex.html" "@book{\r\n doe2020,\r\n author\r\n =\r\n {Doe, John},\r\n title = {The {Example} Book},\r\n publisher = {Example Press},\r\n year = {2020},\r\n isbn = {978-3-16-148410-0}\r\n}" -}}
+{{- if and $crlf.ok (eq $crlf.label $single.label) (eq $crlf.content $single.content) (eq $crlf.isbn $single.isbn) -}}
+  <li>PASS 3: CRLF + breaks around '=' parse identically to fixture 1</li>
+{{- else -}}
+  {{- $failures = add $failures 1 -}}
+  {{- warnf "[bibtex-parse tests] fixture 3 failed: got %#v" $crlf -}}
+  <li>FAIL 3: CRLF variant — see build log</li>
+{{- end -}}
+
+{{- /* 4: @article, two authors, title wrapped mid-value, DOI only */ -}}
+{{- $article := partial "functions/references/parse-bibtex.html" "@article{\nsmith2021,\nauthor\n=\n{Smith, Jane and\nMüller, Hans},\ntitle = {A Study\nof Examples},\njournal = {Journal of Examples},\nvolume = {12},\nnumber = {3},\npages = {1--10},\nyear = {2021},\ndoi = {10.1234/example.2021},\n}" -}}
+{{- if and $article.ok (eq $article.label "Smith & Müller 2021") (eq $article.content "Jane Smith, Hans Müller: A Study of Examples. Journal of Examples, 12(3), 2021, pp. 1–10") (eq $article.url "https://doi.org/10.1234/example.2021") -}}
+  <li>PASS 4: @article with DOI, wrapped values, line breaks around '='</li>
+{{- else -}}
+  {{- $failures = add $failures 1 -}}
+  {{- warnf "[bibtex-parse tests] fixture 4 failed: got %#v" $article -}}
+  <li>FAIL 4: @article — see build log</li>
+{{- end -}}
+
+{{- /* 5: corporate author (double braces), quoted title, \url in howpublished, no year */ -}}
+{{- $corp := partial "functions/references/parse-bibtex.html" `@misc{acme, author = {{Acme Corporation}}, title = "Annual Report", howpublished = {\url{https://example.org/acme}}, note = {Accessed 2024}}` -}}
+{{- if and $corp.ok (eq $corp.label "Acme Corporation") (eq $corp.content "Acme Corporation: Annual Report. Accessed 2024") (eq $corp.url "https://example.org/acme") -}}
+  <li>PASS 5: corporate author, quoted field, \url extraction</li>
+{{- else -}}
+  {{- $failures = add $failures 1 -}}
+  {{- warnf "[bibtex-parse tests] fixture 5 failed: got %#v" $corp -}}
+  <li>FAIL 5: corporate author — see build log</li>
+{{- end -}}
+
+{{- /* 6: editor fallback, booktitle + publisher container */ -}}
+{{- $ed := partial "functions/references/parse-bibtex.html" `@incollection{ed2018, editor = {Editor, Eve}, title = {Chapter}, booktitle = {Collected Examples}, publisher = {Example Press}, year = {2018}, pages = {5--9}}` -}}
+{{- if and $ed.ok (eq $ed.label "Editor 2018") (eq $ed.content "Eve Editor: Chapter. Collected Examples. Example Press, 2018, pp. 5–9") -}}
+  <li>PASS 6: editor fallback label, booktitle + publisher content</li>
+{{- else -}}
+  {{- $failures = add $failures 1 -}}
+  {{- warnf "[bibtex-parse tests] fixture 6 failed: got %#v" $ed -}}
+  <li>FAIL 6: editor fallback — see build log</li>
+{{- end -}}
+
+{{- /* 7: depth-3 nested braces in title */ -}}
+{{- $deep := partial "functions/references/parse-bibtex.html" `@book{deep2020, author = {Doe, John}, title = {The {{Example}} Book}, year = {2020}}` -}}
+{{- if and $deep.ok (eq $deep.label "Doe 2020") (eq $deep.content "John Doe: The Example Book, 2020") -}}
+  <li>PASS 7: depth-3 nested title braces</li>
+{{- else -}}
+  {{- $failures = add $failures 1 -}}
+  {{- warnf "[bibtex-parse tests] fixture 7 failed: got %#v" $deep -}}
+  <li>FAIL 7: depth-3 nesting — see build log</li>
+{{- end -}}
+
+{{- /* 8: unbalanced author value — parser warns, label falls back to key */ -}}
+{{- $broken := partial "functions/references/parse-bibtex.html" `@book{broken, author = {Doe, John}` -}}
+{{- if and $broken.ok (eq $broken.label "broken") (eq $broken.content "") -}}
+  <li>PASS 8: unbalanced field warns and falls back to key label</li>
+{{- else -}}
+  {{- $failures = add $failures 1 -}}
+  {{- warnf "[bibtex-parse tests] fixture 8 failed: got %#v" $broken -}}
+  <li>FAIL 8: unbalanced field — see build log</li>
+{{- end -}}
+
+{{- /* 9: not an entry at all */ -}}
+{{- $plain := partial "functions/references/parse-bibtex.html" "this is not a bibtex entry" -}}
+{{- if not $plain.ok -}}
+  <li>PASS 9: plain text is not parsed (ok=false)</li>
+{{- else -}}
+  {{- $failures = add $failures 1 -}}
+  {{- warnf "[bibtex-parse tests] fixture 9 failed: got %#v" $plain -}}
+  <li>FAIL 9: plain text — see build log</li>
+{{- end -}}
+
+{{- /* 10: @string is not a citable entry */ -}}
+{{- $macro := partial "functions/references/parse-bibtex.html" `@string{pub = "Example Press"}` -}}
+{{- if not $macro.ok -}}
+  <li>PASS 10: @string rejected (ok=false)</li>
+{{- else -}}
+  {{- $failures = add $failures 1 -}}
+  {{- warnf "[bibtex-parse tests] fixture 10 failed: got %#v" $macro -}}
+  <li>FAIL 10: @string — see build log</li>
+{{- end -}}
+
+</ul>
+{{- if $failures -}}
+  {{- errorf "[bibtex-parse tests] %d fixture(s) failed — see FAIL items above" $failures -}}
+  <p><strong>bibtex-parse: {{ $failures }} fixture(s) FAILED — see build log.</strong></p>
+{{- else -}}
+  <p><strong>bibtex-parse: all 10 fixtures passed.</strong></p>
+{{- end -}}

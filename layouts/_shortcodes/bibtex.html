@@ -1,12 +1,33 @@
-{{ $filename := "" }}
-{{ if (.Get "file") }}
-  {{ $filename = (.Get "file") }}
-{{ end }}
+{{- /* BibTeX citation: parses the single entry in .Inner and collects it
+  as a structured footnote/reference entry (label/content/url/isbn),
+  sharing numbering, deduplication and marker rendering with the
+  footnote shortcode via references/collect-entry.html.
 
-{{- errorf "[partials/shortcodes/bibtex.html] This shortcode isn't working yet!" -}}
+    {{< bibtex >}}
+    @book{doe2020,
+      author = {Doe, John},
+      title = {Example},
+      year = {2020},
+    }
+    {{< /bibtex >}}
 
-{{ with .Page.Resources.GetMatch $filename }}
-  {{ $bib := `@(.*?){(.*?),((.|\n)*?)+(}}|\n})+` }}
-  {{ $csl := `{\"id\":\"${2}\",\"type\":${1},\"content\":[{${3}}]}` }}
-  {{ .Content | replaceRE $bib $csl | safeHTML }}
-{{ end }}
+  The call must be paired (it reads .Inner) and use {{< >}} so the
+  entry stays raw — line breaks are insignificant (see
+  functions/references/parse-bibtex.html). The anchor key derives from
+  the synthesized label (bibtex key as fallback), exactly like a
+  structured footnote call, so repeated citations of the same work
+  share one entry and number. Unparsable inner content (including
+  @string/@preamble/@comment) raises a build warning and is collected
+  as a plain text entry instead of failing the build. The former
+  file= parameter (a stub that always errored) is not supported. */ -}}
+{{- $inner := .Inner -}}
+{{- $parsed := partial "functions/references/parse-bibtex.html" $inner -}}
+{{- if $parsed.ok -}}
+  {{- $key := printf "l%x" (hash.FNV32a (partial "functions/references/normalize-ref-label.html" ($parsed.label | default $parsed.key))) -}}
+  {{- partial "references/collect-entry.html" (dict "page" .Page "key" $key "number" 0 "auto" true "kind" "structured" "text" "" "label" $parsed.label "content" $parsed.content "url" $parsed.url "isbn" $parsed.isbn "inner" "") -}}
+{{- else -}}
+  {{- $text := trim $inner " \t\n\r" -}}
+  {{- warnf "[bibtex] could not parse BibTeX entry in %s: %s" .Page.RelPermalink (truncate 80 $text) -}}
+  {{- $key := printf "t%x" (hash.FNV32a $text) -}}
+  {{- partial "references/collect-entry.html" (dict "page" .Page "key" $key "number" 0 "auto" true "kind" "text" "text" $text "label" "" "content" "" "url" "" "isbn" "" "inner" "") -}}
+{{- end -}}

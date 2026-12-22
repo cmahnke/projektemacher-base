@@ -36,4 +36,4 @@ Wraps the embed of a [public Mastodon post](https://openbiblio.social/@cmahnke/1
 
 ## Notes
 
-The consent JavaScript (`ts/iframe-consent.ts`) and styles (`scss/iframe-consent.scss`) are loaded via the shortcode metadata.
+The consent JavaScript (`ts/iframe-consent.ts`) and styles (`scss/iframe-consent.scss`) are loaded via the shortcode metadata. The stylesheet's `.streetview-figure` rules are not dead code: they style the caption of consumer-provided streetview shortcodes that wrap their iframe in that figure class inside the consent container.

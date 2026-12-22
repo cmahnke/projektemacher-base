@@ -264,7 +264,7 @@ The `i18n/` directory contains source fragments named `<id>.<lang>.toml` (e.g. `
 ./scripts/init/i18n.sh i18n
 ```
 
-This merges all fragments into `i18n/<lang>.toml` and **deletes the fragments from the worktree** in the process. CI always runs this before any Hugo build (see `.github/workflows/test.yml` and `.github/workflows/deploy.yaml`). The merging itself lives in `scripts/merge-i18n.py` (invoked by the `i18n.sh` wrapper, `--keep` keeps the fragments); a key defined in two fragments of the same language is a hard error instead of silently producing invalid TOML.
+This merges all fragments into `i18n/<lang>.toml` and **deletes the fragments from the worktree** in the process. CI always runs this before any Hugo build (see `.github/workflows/test.yml` and `.github/workflows/deploy.yaml`). The merging itself lives in `scripts/merge-i18n.py` (invoked by the `i18n.sh` wrapper, `--keep` keeps the fragments; stdlib-only, no `toml` package or other pip dependencies — it replaces the deleted `merge-toml.py`, sites that copied that script should switch); a key defined in two fragments of the same language is a hard error instead of silently producing invalid TOML.
 
 **Gotcha:** if the fragment files are present at build time (e.g. after `git checkout` / `git restore` of `i18n/`), multilingual site builds (exampleSite) fail with a cryptic error like:
 
