@@ -197,3 +197,11 @@ other = "Unifarben"
 [plain]
 other = "Unifarben"
 
+
+# Material tags
+
+[Fabric]
+other = "Stoff"
+
+[fabric]
+other = "Stoff"
