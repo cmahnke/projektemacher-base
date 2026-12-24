@@ -78,3 +78,4 @@ The generated file is available as `/page/citation.bib`.
 
 - [Metadata formats](metadata-formats/) — CodeMeta and Linked Art
 - [PDF article](pdf-article/) — printable article output, often enabled together with `bibtex`
+- [`bibtex` shortcode](../shortcodes/bibtex/) — the inverse direction: parse a BibTeX entry in page content into a footnote/reference entry

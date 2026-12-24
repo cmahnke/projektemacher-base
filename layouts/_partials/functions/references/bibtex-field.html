@@ -1,0 +1,39 @@
+{{- /* Extracts one BibTeX field value from an entry body.
+
+  Called with (dict "name" "author" "body" $body), returns a dict
+  "found" (a braced/quoted value was captured), "present" (the field
+  name followed by '=' occurs in the body, whether or not its value
+  could be captured) and "value" (the raw captured text, inner braces
+  and line breaks preserved for the caller to normalize).
+
+  RE2 has no recursion, so balanced braces are matched by bounded-depth
+  unrolling, deepest first: depth-3 covers {The {{Example}} Book},
+  depth-2 covers case protection {The {Example} Book} and double-braced
+  corporate authors {{Acme Corp}}, depth-1 plain {value}; a quoted
+  "..." alternative is tried last. [^{}] includes newlines, so values
+  wrapped across lines match without (?s). \s* around '=' spans line
+  breaks as well. */ -}}
+{{- $name := .name -}}
+{{- $body := .body -}}
+{{- $present := false -}}
+{{- if findRESubmatch (printf `(?i)\b%s\s*=` $name) $body 1 -}}
+  {{- $present = true -}}
+{{- end -}}
+{{- $patterns := slice
+    (printf `(?i)\b%s\s*=\s*\{((?:[^{}]|\{[^{}]*\}|\{\{[^{}]*\}\})*)\}` $name)
+    (printf `(?i)\b%s\s*=\s*\{((?:[^{}]|\{[^{}]*\})*)\}` $name)
+    (printf `(?i)\b%s\s*=\s*\{([^{}]*)\}` $name)
+    (printf `(?i)\b%s\s*=\s*"([^"]*)"` $name)
+    (printf `(?i)\b%s\s*=\s*([A-Za-z0-9][^\s,}"]*)` $name) -}}
+{{- $found := false -}}
+{{- $value := "" -}}
+{{- range $patterns -}}
+  {{- if not $found -}}
+    {{- $m := findRESubmatch . $body 1 -}}
+    {{- with $m -}}
+      {{- $found = true -}}
+      {{- $value = index (index . 0) 1 -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- return dict "found" $found "present" $present "value" $value -}}

@@ -1,0 +1,226 @@
+{{- /* Parses a single BibTeX entry into the footnote store's structured
+  fields (label/content/url/isbn), so the references renderers need no
+  BibTeX knowledge of their own.
+
+  Called with the raw entry text (typically a shortcode's .Inner),
+  returns a dict:
+    "ok"      true when an @type{key, ...} entry was matched and the
+              type is not @string/@preamble/@comment
+    "type"    lowercased entry type, "key" the citation key
+    "label"   synthesized short cite from author/editor surnames and
+              year ("Doe 2020", "Doe & Smith 2020", "Doe et al. 2020"),
+              falling back to organization, then the key
+    "content" full citation text composed from the remaining fields
+    "url"     url field, else a \url{...} in howpublished, else the
+              doi rendered as https://doi.org/<doi>
+    "isbn"    isbn field
+
+  Line breaks are insignificant everywhere: the entry pattern is (?s)
+  and anchored to the last closing brace, the per-field helper spans
+  newlines around '=' and inside values, and every captured value is
+  whitespace-collapsed. Field values that are present but unbalanced
+  or nested deeper than the helper's unrolled patterns raise a build
+  warning naming the field. */ -}}
+{{- $raw := trim . " \t\n\r" -}}
+{{- $result := dict "ok" false "type" "" "key" "" "label" "" "content" "" "url" "" "isbn" "" -}}
+{{- $m := findRESubmatch `(?s)^@(\w+)\s*\{\s*([^,\s}]+)\s*(?:,([\s\S]*))?\}(?:\s|%[^\n]*)*$` $raw 1 -}}
+{{- with $m -}}
+  {{- $entry := index . 0 -}}
+  {{- $type := lower (index $entry 1) -}}
+  {{- $key := index $entry 2 -}}
+  {{- $body := index $entry 3 -}}
+  {{- if not (in (slice "string" "preamble" "comment") $type) -}}
+    {{- /* Raw captured values by field name; warns per field that is
+        present but could not be captured. */ -}}
+    {{- $f := dict -}}
+    {{- range slice "author" "editor" "title" "booktitle" "journal" "publisher" "organization" "school" "institution" "year" "date" "month" "volume" "number" "series" "edition" "address" "pages" "isbn" "doi" "url" "note" "howpublished" -}}
+      {{- $r := partial "functions/references/bibtex-field.html" (dict "name" . "body" $body) -}}
+      {{- if and $r.present (not $r.found) -}}
+        {{- warnf "[bibtex] field '%s' of @%s{%s} has an unbalanced or too deeply nested value" . $type $key -}}
+      {{- end -}}
+      {{- $f = merge $f (dict . $r.value) -}}
+    {{- end -}}
+
+    {{- /* Cleaned scalar fields. */ -}}
+    {{- $clean := dict -}}
+    {{- range $name, $value := $f -}}
+      {{- $clean = merge $clean (dict $name (partial "functions/references/bibtex-clean.html" $value)) -}}
+    {{- end -}}
+
+    {{- /* Names: author names win, editor names are the fallback (and
+        an "(ed.)" segment when both are present). */ -}}
+    {{- $authorNames := partial "functions/references/bibtex-names.html" (index $f "author") -}}
+    {{- $editorNames := partial "functions/references/bibtex-names.html" (index $f "editor") -}}
+    {{- $names := $authorNames -}}
+    {{- if not $names.fulls -}}
+      {{- $names = $editorNames -}}
+    {{- end -}}
+
+    {{- $year := index $clean "year" -}}
+    {{- if not $year -}}
+      {{- $ym := findRESubmatch `(\d{4})` (index $f "date") 1 -}}
+      {{- with $ym -}}
+        {{- $year = index (index . 0) 1 -}}
+      {{- end -}}
+    {{- end -}}
+
+    {{- /* Label: surname(s) + year. */ -}}
+    {{- $label := "" -}}
+    {{- with $names.surnames -}}
+      {{- if eq (len .) 1 -}}
+        {{- $label = index . 0 -}}
+      {{- else if eq (len .) 2 -}}
+        {{- $label = printf "%s & %s" (index . 0) (index . 1) -}}
+      {{- else -}}
+        {{- $label = printf "%s et al." (index . 0) -}}
+      {{- end -}}
+    {{- end -}}
+    {{- with $year -}}
+      {{- if $label -}}
+        {{- $label = printf "%s %s" $label . -}}
+      {{- else -}}
+        {{- $label = . -}}
+      {{- end -}}
+    {{- end -}}
+    {{- if not $label -}}
+      {{- $label = index $clean "organization" | default $key -}}
+    {{- end -}}
+
+    {{- /* Container: type-preferred field, then the generic chain. */ -}}
+    {{- $container := "" -}}
+    {{- if eq $type "article" -}}
+      {{- $container = index $clean "journal" -}}
+    {{- else if in (slice "incollection" "inproceedings" "conference") $type -}}
+      {{- $container = index $clean "booktitle" -}}
+    {{- else if in (slice "phdthesis" "mastersthesis") $type -}}
+      {{- $container = index $clean "school" -}}
+    {{- else if eq $type "techreport" -}}
+      {{- $container = index $clean "institution" -}}
+    {{- end -}}
+    {{- range slice "journal" "booktitle" "publisher" "school" "institution" "organization" -}}
+      {{- if not $container -}}
+        {{- $container = index $clean . -}}
+      {{- end -}}
+    {{- end -}}
+
+    {{- $booktitle := index $clean "booktitle" -}}
+    {{- if and $booktitle (eq $container $booktitle) -}}
+      {{- /* Incollection/proceedings entries carry both the container
+          work and its publisher; keep both. */ -}}
+      {{- with index $clean "publisher" -}}
+        {{- if ne . $container -}}
+          {{- $container = printf "%s. %s" $container . -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+
+    {{- /* url: url field, else \url{...} in howpublished, else doi.
+        A howpublished without \url{...} becomes a content note. */ -}}
+    {{- $url := index $clean "url" -}}
+    {{- $hpNote := "" -}}
+    {{- with index $f "howpublished" -}}
+      {{- $um := findRESubmatch `\\url\{([^}]*)\}` . 1 -}}
+      {{- if $um -}}
+        {{- if not $url -}}
+          {{- $url = index (index $um 0) 1 -}}
+        {{- end -}}
+      {{- else -}}
+        {{- $hpNote = partial "functions/references/bibtex-clean.html" . -}}
+      {{- end -}}
+    {{- end -}}
+    {{- with index $clean "doi" -}}
+      {{- if not $url -}}
+        {{- $url = printf "https://doi.org/%s" . -}}
+      {{- end -}}
+    {{- end -}}
+
+    {{- /* Content tail segments: series, volume(number), edition,
+        address, month year, pp. pages. */ -}}
+    {{- $tail := slice -}}
+    {{- with index $clean "series" -}}
+      {{- $tail = $tail | append . -}}
+    {{- end -}}
+    {{- $vol := index $clean "volume" -}}
+    {{- $num := index $clean "number" -}}
+    {{- if and $vol $num -}}
+      {{- $tail = $tail | append (printf "%s(%s)" $vol $num) -}}
+    {{- else if $vol -}}
+      {{- $tail = $tail | append $vol -}}
+    {{- else if $num -}}
+      {{- $tail = $tail | append (printf "no. %s" $num) -}}
+    {{- end -}}
+    {{- with index $clean "edition" -}}
+      {{- $tail = $tail | append . -}}
+    {{- end -}}
+    {{- with index $clean "address" -}}
+      {{- $tail = $tail | append . -}}
+    {{- end -}}
+    {{- $ym2 := $year -}}
+    {{- with index $clean "month" -}}
+      {{- if $ym2 -}}
+        {{- $ym2 = printf "%s %s" . $ym2 -}}
+      {{- else -}}
+        {{- $ym2 = . -}}
+      {{- end -}}
+    {{- end -}}
+    {{- with $ym2 -}}
+      {{- $tail = $tail | append . -}}
+    {{- end -}}
+    {{- with index $clean "pages" -}}
+      {{- $tail = $tail | append (printf "pp. %s" (replace . "--" "–")) -}}
+    {{- end -}}
+
+    {{- /* Content: "Full Names: Title. Container, tail." then any
+        editor/howpublished/note sentences. */ -}}
+    {{- $content := "" -}}
+    {{- with $names.fulls -}}
+      {{- $content = delimit . ", " -}}
+    {{- end -}}
+    {{- with index $clean "title" -}}
+      {{- if $content -}}
+        {{- $content = printf "%s: %s" $content . -}}
+      {{- else -}}
+        {{- $content = . -}}
+      {{- end -}}
+    {{- end -}}
+    {{- with $container -}}
+      {{- if $content -}}
+        {{- $content = printf "%s. %s" $content . -}}
+      {{- else -}}
+        {{- $content = . -}}
+      {{- end -}}
+    {{- end -}}
+    {{- with $tail -}}
+      {{- if $content -}}
+        {{- $content = printf "%s, %s" $content (delimit . ", ") -}}
+      {{- else -}}
+        {{- $content = delimit . ", " -}}
+      {{- end -}}
+    {{- end -}}
+    {{- if and $authorNames.fulls $editorNames.fulls -}}
+      {{- $ed := printf "%s (ed.)" (delimit $editorNames.fulls ", ") -}}
+      {{- if $content -}}
+        {{- $content = printf "%s. %s" $content $ed -}}
+      {{- else -}}
+        {{- $content = $ed -}}
+      {{- end -}}
+    {{- end -}}
+    {{- with $hpNote -}}
+      {{- if $content -}}
+        {{- $content = printf "%s. %s" $content . -}}
+      {{- else -}}
+        {{- $content = . -}}
+      {{- end -}}
+    {{- end -}}
+    {{- with index $clean "note" -}}
+      {{- if $content -}}
+        {{- $content = printf "%s. %s" $content . -}}
+      {{- else -}}
+        {{- $content = . -}}
+      {{- end -}}
+    {{- end -}}
+
+    {{- $result = dict "ok" true "type" $type "key" $key "label" $label "content" $content "url" $url "isbn" (index $clean "isbn") -}}
+  {{- end -}}
+{{- end -}}
+{{- return $result -}}

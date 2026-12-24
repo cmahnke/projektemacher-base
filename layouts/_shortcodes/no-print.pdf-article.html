@@ -1,0 +1,4 @@
+{{- /* pdf-article twin of no-print: screen-only content emits nothing
+  in the print/PDF build. .Inner is evaluated (discarded) so Hugo
+  accepts the paired usage. */ -}}
+{{- $_ := .Inner -}}

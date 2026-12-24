@@ -12,5 +12,11 @@
         {{ .Content }}
         {{- partial "meta/tags.html" . -}}
       </article>
+      {{- /* Mirrors the theme's page.html: normal pages render the
+        combined references section automatically, meta pages do not
+        (they use the footnote-list shortcode instead). */ -}}
+      {{- if not .Params.metaPage -}}
+        {{- partial "references/footnotes.html" (dict "page" . "print" false) -}}
+      {{- end -}}
     </section>
 </div>

@@ -4,7 +4,9 @@
 Groups the TOML files in a directory by language (the last dot separated
 part of the file name, e.g. 'common.de.toml' and 'de.toml' both belong to
 'de'), parses every fragment with 'tomllib' and writes one merged
-'<lang>.toml' per language with the 'toml' package. Fragments are deleted
+'<lang>.toml' per language with a small built-in serializer (standard
+library only, so the script also runs in CI jobs and site setups that
+install no Python packages). Fragments are deleted
 after a successful merge unless '--keep' is given - they MUST be gone at
 Hugo build time, as Hugo's multilingual i18n loader would otherwise parse
 fragment file names as BCP47 language tags ('art-x-<id>.<lang>': language:
@@ -25,11 +27,11 @@ Usage: merge-i18n.py [LANG_DIR] [--keep]
 """
 
 import argparse
+import json
+import re
 import sys
 import tomllib
 from pathlib import Path
-
-import toml
 
 EXIT_OK = 0
 EXIT_ERROR = 2
@@ -97,14 +99,54 @@ def collect_merged(files: list[Path]) -> dict | None:
     return merged
 
 
+_BARE_KEY = re.compile(r"[A-Za-z0-9_-]+")
+
+
+def _toml_key(key: str) -> str:
+    return key if _BARE_KEY.fullmatch(key) else json.dumps(key, ensure_ascii=False)
+
+
+def _toml_value(value) -> str:
+    if isinstance(value, str):
+        return json.dumps(value, ensure_ascii=False)
+    if isinstance(value, bool):  # before int: bool is an int subclass
+        return "true" if value else "false"
+    if isinstance(value, (int, float)):
+        return repr(value)
+    if isinstance(value, list):
+        return "[" + ", ".join(_toml_value(item) for item in value) + "]"
+    raise TypeError(f"unsupported TOML value type: {type(value).__name__}")
+
+
+def _emit_table(lines: list[str], prefix: tuple[str, ...], table: dict) -> None:
+    scalars = {k: v for k, v in table.items() if not isinstance(v, dict)}
+    subtables = {k: v for k, v in table.items() if isinstance(v, dict)}
+    if prefix or scalars:
+        if lines:
+            lines.append("")
+        if prefix:
+            lines.append("[" + ".".join(_toml_key(part) for part in prefix) + "]")
+        for key, value in scalars.items():
+            lines.append(f"{_toml_key(key)} = {_toml_value(value)}")
+    for key, value in subtables.items():
+        _emit_table(lines, prefix + (key,), value)
+
+
+def dumps_toml(data: dict) -> str:
+    """Serialize a dict to TOML (standard library only; see module docstring)."""
+    lines: list[str] = []
+    _emit_table(lines, (), data)
+    return "\n".join(lines) + "\n" if lines else ""
+
+
 def write_language(lang_dir: Path, lang: str, files: list[Path], merged: dict, keep: bool) -> bool:
     target = lang_dir / f"{lang}.toml"
     if target.exists():
         print(f"WARNING: '{target}' already exists, regenerating it from fragments", file=sys.stderr)
 
     try:
-        target.write_text(toml.dumps(merged), encoding="utf-8")
-    except OSError as error:
+        target.write_text(dumps_toml(merged), encoding="utf-8")
+    except (OSError, TypeError) as error:
         print(f"ERROR: cannot write '{target}': {error}", file=sys.stderr)
         return False
     print(f"{lang}: merged {len(files)} fragment(s), {len(merged)} keys -> '{target}'")

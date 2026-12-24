@@ -63,7 +63,7 @@ Per-section lists (one set per blog section, as ResourceSync sets):
   section = ["html", "rs-capabilitylist", "rs-resourcelist", "rs-changelist"]
 ```
 
-The theme ships the three home templates (`layouts/home.rs-description.xml`, `layouts/home.rs-capabilitylist.xml`, `layouts/home.rs-resourcelist.xml`, `layouts/home.rs-changelist.xml`) and the section templates (`layouts/section.rs-capabilitylist.xml`, `layouts/section.rs-resourcelist.xml`, `layouts/section.rs-changelist.xml`), so no site-provided template is needed. ResourceSync is **static only**: the manifest check (`functions/iiif/has-manifest`) and page selection run entirely at build time — there is no PHP endpoint, no freshness requirement (`at` is the build time), and no catalog server.
+The theme ships the four home templates (`layouts/home.rs-description.xml`, `layouts/home.rs-capabilitylist.xml`, `layouts/home.rs-resourcelist.xml`, `layouts/home.rs-changelist.xml`) and the section templates (`layouts/section.rs-capabilitylist.xml`, `layouts/section.rs-resourcelist.xml`, `layouts/section.rs-changelist.xml`), so no site-provided template is needed. ResourceSync is **static only**: the manifest check (`functions/iiif/has-manifest`) and page selection run entirely at build time — there is no PHP endpoint, no freshness requirement (`at` is the build time), and no catalog server.
 
 ## Templates
 

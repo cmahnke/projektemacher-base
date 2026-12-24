@@ -108,9 +108,15 @@ post.getResourcesByType("image", "de")
 post.getTags("de")                    # {tag: Tag}
 post.getWikidata("de")                # wikidata ids referenced by the page
 post.getKeywords("de")                # tags (translated) + wikidata labels + keywords
-post.addMetadata("key", "value", "de")  # writes the front matter back to disk
+post.addMetadata("key", "value", "de")  # writes the front matter back to disk (see note below)
 post.getURL()                         # absolute URL (needs a config, None for drafts)
 ```
+
+Note on `addMetadata`: it re-serializes the whole front matter via
+`frontmatter.dump(..., sort_keys=False)`, so key order is preserved but
+comments, quoting and datetime formats are not (PyYAML defaults would also
+sort keys alphabetically). Callers needing byte-exact updates must patch the
+raw front matter text instead (see `scripts/zenodo.py`).
 
 Language fallback: passing a language that isn't loaded falls back to the
 unsuffixed file (`None`), so `post.getMetadata("fr")` still works on a site

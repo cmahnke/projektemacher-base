@@ -1,0 +1,46 @@
+{{- /* Parses a raw BibTeX names value (author/editor field content) into
+  surnames and full names.
+
+  Called with the captured field string, returns a dict "surnames" and
+  "fulls" (parallel slices, braces stripped, whitespace collapsed).
+
+  A fully double-braced value ({Acme Corp} after the outer field braces
+  are captured away) is a single corporate author: it is not split on
+  " and " and its surname is the whole name. Otherwise names are split
+  on " and "; the surname is the part before the first comma
+  ("Doe, John") or the last whitespace-separated token ("John Doe" —
+  multi-word surnames like "de la Cruz" therefore yield only "Cruz"),
+  and the full name reorders "Last, First" to "First Last". */ -}}
+{{- $raw := trim . " \t\n\r" -}}
+{{- $surnames := slice -}}
+{{- $fulls := slice -}}
+{{- with $raw -}}
+  {{- $flat := replaceRE `\s+` " " . -}}
+  {{- $corporate := and (hasPrefix $flat "{") (hasSuffix $flat "}") -}}
+  {{- $persons := slice $flat -}}
+  {{- if not $corporate -}}
+    {{- $persons = split $flat " and " -}}
+  {{- end -}}
+  {{- range $persons -}}
+    {{- $p := partial "functions/references/bibtex-clean.html" . -}}
+    {{- with $p -}}
+      {{- $surname := . -}}
+      {{- $full := . -}}
+      {{- if not $corporate -}}
+        {{- if strings.Contains . "," -}}
+          {{- $parts := split . "," -}}
+          {{- $surname = trim (index $parts 0) " " -}}
+          {{- with index $parts 1 -}}
+            {{- $full = printf "%s %s" (trim . " ") $surname -}}
+          {{- end -}}
+        {{- else -}}
+          {{- $tokens := split . " " -}}
+          {{- $surname = index $tokens (sub (len $tokens) 1) -}}
+        {{- end -}}
+      {{- end -}}
+      {{- $surnames = $surnames | append $surname -}}
+      {{- $fulls = $fulls | append $full -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- return dict "surnames" $surnames "fulls" $fulls -}}

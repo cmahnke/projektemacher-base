@@ -58,7 +58,7 @@ Positional arguments:
 
 ## Deduplication and numbering
 
-Each entry gets an anchor key: explicit ids keep theirs (`id…`), structured entries derive theirs from the normalized label or cite (`l…` — trimmed, whitespace collapsed, lowercased, hashed), text-only entries from the text (`t…`). Explicit ids keep their number, all other entries continue the sequence; repeated keys reuse the number of the first call.
+Each entry gets an anchor key: explicit ids keep theirs (`id…`), structured entries derive theirs from the normalized label or cite (`l…` — trimmed, whitespace collapsed, lowercased, hashed), text-only entries from the text (`t…`). Explicit ids keep their number (including 0), all other entries continue the sequence after the highest number seen so far; repeated keys reuse the number of the first call.
 
 ## Example
 
@@ -70,4 +70,4 @@ Some text{{</* footnote 1 "The footnote text." /*/>}} continues here.
 {{</* footnote-list */>}}
 ```
 
-See [footnote-list](../footnote-list/) for the list rendering and [print/pb](print/pb/) for the print variant.
+See [footnote-list](../footnote-list/) for the list rendering and [print/pb](print/pb/) for the print variant. For citations given as BibTeX source text instead of front-matter data, see the [`bibtex` shortcode](../bibtex/).
