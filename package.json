@@ -18,7 +18,7 @@
     "echarts": "^6.1.0",
     "highlight.js": "^11.13.0",
     "howler": "^2.2.4",
-    "i18next": "^27.2.15",
+    "i18next": "^27.2.16",
     "iiif-kasane": "0.7.0",
     "i18next-browser-languagedetector": "^8.3.2",
     "img-comparison-slider": "^8.0.7",
@@ -34,10 +34,10 @@
     "pdfobject": "^2.3.1",
     "photoswipe": "^5.4.4",
     "stickybits": "^3.7.11",
-    "svelte": "5.62.0",
-    "three": "^0.187.0",
+    "svelte": "5.63.0",
+    "three": "^0.188.0",
     "tify": "^0.36.2",
-    "vis-timeline": "8.6.2",
+    "vis-timeline": "8.6.3",
     "yargs": "^18.2.1"
   },
   "devDependencies": {
