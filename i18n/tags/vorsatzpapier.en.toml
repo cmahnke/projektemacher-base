@@ -197,3 +197,11 @@ other = "Plain"
 [plain]
 other = "Plain"
 
+
+# Material tags
+
+[Fabric]
+other = "Fabric"
+
+[fabric]
+other = "Fabric"
