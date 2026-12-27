@@ -20,6 +20,7 @@ skill](skills/hugo-upgrade/SKILL.md) in `skills/hugo-upgrade/` — its
 | JS bundle format | bundles are classic IIFE scripts; ESM (`type="module"`) is supported as an opt-in, `js.Batch` as the full switch — both optional. Pending: `christianmahnke` (its own `menu.html` already builds ESM, but the site config does not set the param, so main/page bundles stay IIFE), `diapraesentation`, `flohmarktfunde`, `flugzeugbesteck`, `haesslicheplastiktiereundzeugs`, `merch.projektemacher`, `plastikwarenfabrik`, `projektemacher`, `ric-unknownartist`, `vorsatzpapier`, `xn--h-zfa.xyz`, `yaapb` — see ["Switch the JS bundles from IIFE to ESM"](#switch-the-js-bundles-from-iife-to-esm) | low |
 | Front matter `alias:` promotion | promoted to the standard `aliases:` in `ric-unknownartist`, `yaapb`, `labs.projektemacher.org`, `kinderbuecher`, `christianmahnke` (2026-10) — Hugo now generates redirect pages for those Tumblr-era IDs/paths (root-level `/<id>/` URLs, per-language scoping); kleiderbuegel's singular `tag:` stays under `params` (live `.Params.tag` term-page title fallback) | informational |
 | Fonts in `static/fonts/` | generated from npm; documented exceptions only | keep (exceptions stay) |
+| Fontsource v6 (woff2-only) | theme migrated: all 71 `@fontsource`/`@fontsource-variable` packages in `fonts/package.json` bumped from 5.x to 6.0.x — the static (non-variable) packages drop their `.woff` files and their CSS now references woff2 only (`format(woff2)`); variable packages were already woff2-only. Font families and file names are unchanged (verified for all 71 packages). Consumers must clean the generated font outputs before regenerating (the `cp -n` copies in `scripts/fonts.sh` would otherwise keep the stale v5 CSS and `.woff` files) — see ["Fontsource v6: woff2-only font files"](#fontsource-v6-woff2-only-font-files) | done (consumer regeneration pending) |
 | Webmention workflows: single deployment connection | collectors copied from this repository must adopt the one-connection layout (variables `DEPLOY_SERVER`/`DEPLOY_USER`/`DEPLOY_PATH`/`DEPLOY_PASS`, `scripts/webmention/host.sh`, split deploy + harvest workflows - deploy runs on commits only, the reusable harvest workflow chains onto it and also runs on the hourly cron; the collected data is committed as `data/webmentions/mentions.json` to the site's own `main` branch — direct Hugo data, the old `fetch.sh` branch flow is gone) — see [services/webmentions/README.md](services/webmentions/README.md) | low |
 | PostCSS CSS deduplication | flows from the theme (`assets/_jsconfig/postcss.config.js` + `scripts/init/package.json.sh`) — no consumer-side config needed — see ["CSS pipeline: PostCSS deduplication added"](#css-pipeline-postcss-deduplication-added) | informational |
 | Image shortcodes: configurable output format (`format` parameter / `[params.images]`) | opt-in; defaults keep the historical output, non-processable images (SVG, JXL, …) now pass through unchanged instead of failing the build — see ["Image shortcodes: configurable output formats"](#image-shortcodes-configurable-output-formats) | informational |
@@ -395,6 +396,61 @@ Behavioural notes:
   CSS, …) — pages using `map.scss` preload EB Garamond, plain pages don't.
 - No behaviour change beyond the added `<link>` tags; consumers overriding
   `style.html` keep their current head output until they adopt the change.
+
+# Fontsource v6: woff2-only font files
+
+All Fontsource packages in `fonts/package.json` are bumped from 5.x to
+6.0.x. The static (non-variable) packages no longer ship `.woff` files:
+their generated CSS references the woff2 files only
+(`src: url(…) format(woff2)`). The variable packages were already
+woff2-only, so for them this is a plain version bump. Font family names
+and font file names are unchanged — verified across all 71 packages
+(family sets identical between 5.x and 6.0.x; every URL in the
+regenerated CSS resolves to a published file).
+
+Behavioural notes:
+
+- Browsers without woff2 support (IE11, Safari < 10, …) now fall back to
+  the generic families in the font stacks for Fontsource fonts instead
+  of using the `.woff` fallback. That matches the theme's pre-2024
+  browser floor; the woff fallbacks were already never preloaded.
+- The tracked manual exceptions in `static/fonts/` are unaffected
+  (`FuturaRenner-Regular.*` keeps its woff/woff2/eot/svg set,
+  `DSBehrensschrift.*` its otf/ttf).
+- Some packages gained subsets in v6 (a new `extra` subset in several
+  fonts; lato and dejavu-mono now ship cyrillic/greek/vietnamese/…
+  subsets that were absent in 5.x). The generated CSS/SCSS
+  (`assets/css/fonts/`, `assets/scss/npm-fonts/`) therefore grows, and
+  pages preload more font files: e.g. a page using lato now emits
+  preloads for all eight lato subsets (144 faces plus the variable
+  fonts' subsets) instead of the previous latin/latin-ext only.
+  Production CSS is still deduplicated by the PostCSS step; consider
+  restricting the preloads with `params.css.fontPreloadPattern = "latin"`
+  (see ["Dynamic font preloading"](#dynamic-font-preloading) above).
+- The system-fonts/PDF pipeline needs no change:
+  `scripts/github/setup-system-fonts.sh` already decompresses woff2 only.
+
+## What sites need to do
+
+Raise the submodule, then regenerate the fonts — cleaning the generated
+outputs first, because `scripts/fonts.sh` copies with `cp -n`
+(no-clobber) and would silently keep the stale v5 CSS and `.woff` files
+in a dirty tree:
+
+```bash
+rm -rf themes/projektemacher-base/fonts/out/* \
+  assets/css/fonts/*.css assets/scss/npm-fonts/*.scss
+find static/fonts -maxdepth 1 -name '*.woff*' \
+  ! -name 'FuturaRenner-Regular.woff*' -delete
+./themes/projektemacher-base/scripts/init/get-fonts.sh
+```
+
+(Keep the tracked exceptions when deleting from `static/fonts/` — the
+`find` above preserves `FuturaRenner-Regular.woff`/`.woff2`;
+`DSBehrensschrift.*` is not matched by the pattern.) Then rebuild and
+check that fonts render; sites with hand-written `@font-face` rules
+pointing at generated `.woff` files should switch them to the woff2
+files (or drop the woff source).
 
 # Image shortcodes: configurable output formats
 
