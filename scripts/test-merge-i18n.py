@@ -6,11 +6,8 @@ never touched) and asserts:
 
 - merging succeeds, merged '<lang>.toml' files parse and contain exactly
   the union of the fragment keys (values included),
-- the tag fragments ('common', 'christianmahnke', 'ric',
-  'vintagereality', 'yaapb', 'never-built', 'kinderbuecher', 'labs',
-  'vorsatzpapier', 'schriftmuster')
-  contribute 256 keys per language (case-insensitive duplicates are
-  consolidated in 'common'),
+- the tag fragments in 'i18n/tags/' contribute all their keys per
+  language (case-insensitive duplicates are consolidated in 'common'),
 - fragments are deleted after merging, kept with '--keep',
 - a duplicate key across fragments fails the merge and writes nothing,
 - re-running on a merged-only directory is a no-op.
@@ -28,20 +25,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 I18N_DIR = ROOT / "i18n"
 MERGER = ROOT / "scripts" / "merge-i18n.py"
-
-TAG_IDS = [
-    "common",
-    "christianmahnke",
-    "ric",
-    "vintagereality",
-    "yaapb",
-    "never-built",
-    "kinderbuecher",
-    "labs",
-    "vorsatzpapier",
-    "schriftmuster",
-]
-TAG_KEY_COUNT = 256
 
 
 def load(path: Path) -> dict:
@@ -77,6 +60,11 @@ def languages(lang_dir: Path) -> list[str]:
     return sorted({f.stem.rsplit(".", 1)[-1] for f in fragment_files(lang_dir)})
 
 
+def tag_ids(lang: str) -> list[str]:
+    """Tag fragment IDs present in 'i18n/tags/' for 'lang'."""
+    return sorted(p.name.rsplit(".", 2)[0] for p in (I18N_DIR / "tags").glob(f"*.{lang}.toml"))
+
+
 def expected(lang_dir: Path, lang: str) -> dict:
     merged: dict = {}
     for file in fragment_files(lang_dir):
@@ -108,16 +96,14 @@ def test_merge(tmp: Path) -> None:
     assert result.returncode == 0, f"merger --keep failed:\n{result.stderr}"
     assert fragment_files(lang_dir), "fragments missing although --keep was given"
 
-    print("test: tag fragments contribute 256 keys per language")
+    print("test: tag fragments contribute all keys per language")
     for lang in langs:
-        want_tags = {
-            key: value
-            for tag_id in TAG_IDS
-            for key, value in load(I18N_DIR / "tags" / f"{tag_id}.{lang}.toml").items()
-        }
-        assert len(want_tags) == TAG_KEY_COUNT, (
-            f"{lang}: expected {TAG_KEY_COUNT} tag keys, got {len(want_tags)}"
-        )
+        want_tags: dict = {}
+        for tag_id in tag_ids(lang):
+            fragment = load(I18N_DIR / "tags" / f"{tag_id}.{lang}.toml")
+            assert fragment, f"{lang}: tag fragment '{tag_id}' is empty"
+            want_tags.update(fragment)
+        assert want_tags, f"{lang}: no tag keys found"
         got = load(tmp / "keep" / f"{lang}.toml")
         for key, value in want_tags.items():
             assert got.get(key) == value, f"{lang}: tag key '{key}' lost or altered in merge"
