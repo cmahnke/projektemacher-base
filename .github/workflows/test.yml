@@ -406,6 +406,8 @@ jobs:
           ./scripts/github/dart-sass.sh
 
       - name: Install Hugo
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           ./scripts/github/setup-hugo.sh ${{ matrix.version }}
 
@@ -465,6 +467,8 @@ jobs:
           ./scripts/github/dart-sass.sh
 
       - name: Install Hugo
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           ./scripts/github/setup-hugo.sh latest
 
