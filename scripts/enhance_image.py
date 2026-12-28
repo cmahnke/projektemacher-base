@@ -40,12 +40,12 @@ def main(argv) -> int:
     parser.add_argument("--input", "-i", action="store", type=pathlib.Path, required=True, help="input image")
     parser.add_argument("--output", "-o", help="output")
     parser.add_argument("--json", "-j", default=None, help="JSON config")
-    parser.add_argument("--contrast", "-c", help="contrast 0 to 2, default 1")
-    parser.add_argument("--brightness", "-b", help="brightness -1 to 1, default 0")
+    parser.add_argument("--contrast", "-c", type=float, help="contrast 0 to 2, default 1")
+    parser.add_argument("--brightness", "-b", type=float, help="brightness -1 to 1, default 0")
     parser.add_argument(
         "--pipeline", "-p", nargs="*", choices=[*actions.keys()], help=f"Pipeline arguments, some of {', '.join(actions.keys())}"
     )
-    parser.add_argument("--quality", "-q", help="JPEG quality", default=90)
+    parser.add_argument("--quality", "-q", type=int, help="JPEG quality", default=90)
 
     parser.add_argument("--keep", "-k", default=False, action="store_true", help="keep intermediate files")
     args = parser.parse_args()
@@ -60,7 +60,7 @@ def main(argv) -> int:
     abs_input = Path(infile).resolve()
     if abs_cwd not in abs_input.parents:
         logging.warning(f"File {infile} is not in working directory: {os.getcwd()}")
-        print("To use docker it's required, that input files are in or below the current working directory!")
+        print("Input files must be in or below the current working directory (required for Docker mode and used for temporary files)!")
         sys.exit(2)
 
     if args.output:
@@ -68,18 +68,9 @@ def main(argv) -> int:
     else:
         output = f"{infile}-out.jpg"
 
-    if args.contrast:
-        contrast = args.contrast
-    else:
-        contrast = None
-
-    if args.brightness:
-        brightness = args.brightness
-    else:
-        brightness = None
-
-    if args.quality:
-        quality = args.quality
+    contrast = args.contrast
+    brightness = args.brightness
+    quality = args.quality
 
     if args.pipeline is not None:
         if isinstance(args.pipeline, list) and len(args.pipeline) == 0:

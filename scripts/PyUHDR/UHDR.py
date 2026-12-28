@@ -9,6 +9,7 @@ from PIL import Image, UnidentifiedImageError
 from PIL.Image import Exif
 from PIL.ExifTags import TAGS
 import pyexiv2
+import numpy as np
 from .UHDRApp import UHDRApp
 from .Gainmap import save_yuv, pil_to_numpy, debug_save
 from .UHDRError import UHDRResizeError
@@ -47,9 +48,10 @@ class UHDR:
         metadata=None,
         scale=True,
         config=None,
+        docker=None,
     ):
         self.docker_client = docker_client
-        self._uhdrapp = UHDRApp(docker_client, self.docker_client)
+        self._uhdrapp = UHDRApp(debug=debug, docker=docker, docker_client=self.docker_client)
         self._image, exif = self._open(image, scale)
         self.debug = debug
 

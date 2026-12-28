@@ -8,7 +8,6 @@ import tempfile
 from PIL import Image
 import cv2 as cv
 import numpy as np
-import docker
 
 docker_image = "ghcr.io/cmahnke/hdr-tools:imagemagick-7.1.1-36-uhdr-main-ffmpeg"
 default_ultrahdr_app_bin = "ultrahdr_app"
@@ -16,25 +15,46 @@ default_ultrahdr_app_path = f"/usr/local/bin/{default_ultrahdr_app_bin}"
 
 
 class UHDRApp:
-    def __init__(self, debug=False, docker=True, docker_client=None):
-        if docker:
-            if docker_client is None:
-                self.client = UHDRApp.init_docker()
-            else:
-                self.client = client
-        else:
-            self.client = None
+    def __init__(self, debug=False, docker=None, docker_client=None):
+        """Select how ``ultrahdr_app`` is executed.
+
+        ``docker=None`` (default) auto-detects: a local ``ultrahdr_app``
+        binary (``/usr/local/bin/ultrahdr_app`` or on ``PATH``) is used
+        directly, without Docker; only when no local binary is found is
+        Docker tried. ``docker=False`` forces the local binary,
+        ``docker=True`` forces Docker. A passed ``docker_client`` selects
+        Docker with that client.
+        """
         self.debug = debug
-        if default_ultrahdr_app_bin == "" or (
-            not os.path.isfile(default_ultrahdr_app_path) and not os.access(default_ultrahdr_app_path, os.X_OK)
-        ):
-            self.ultrahdr_app_path = shutil.which(default_ultrahdr_app_bin)
+        self.ultrahdr_app_path = UHDRApp._find_binary()
+        self.client = None
+        if docker_client is not None:
+            self.client = docker_client
+        elif docker is True or (docker is None and self.ultrahdr_app_path is None):
+            self.client = UHDRApp.init_docker()
+            if self.client is None and docker is True:
+                raise RuntimeError(
+                    "Docker was requested explicitly, but no Docker client could be initialized "
+                    "(is the daemon running and the 'docker' python package installed?)"
+                )
+        if self.client is not None:
+            logging.warning(f"UltraHDR app initialized, Docker mode (local binary: {self.ultrahdr_app_path})")
+        elif self.ultrahdr_app_path is not None:
+            logging.warning(f"UltraHDR app initialized, binary is at {self.ultrahdr_app_path} (local mode, no Docker)")
         else:
-            self.ultrahdr_app_path = default_ultrahdr_app_path
-        if self.ultrahdr_app_path is None:
-            logging.error(f"UltraHDR app binary '{default_ultrahdr_app_bin}' not found in PATH or at {default_ultrahdr_app_path}")
-            raise FileNotFoundError(f"UltraHDR app binary '{default_ultrahdr_app_bin}' not found in PATH or at {default_ultrahdr_app_path}")
-        logging.warning(f"UltraHDR app initialized, binary is at {self.ultrahdr_app_path}")
+            msg = (
+                f"UltraHDR app binary '{default_ultrahdr_app_bin}' not found in PATH or at {default_ultrahdr_app_path} "
+                "and Docker is not available either. Install libultrahdr (e.g. 'brew install libultrahdr' on macOS, "
+                "see scripts/PyUHDR/README.md) or start a Docker daemon."
+            )
+            logging.error(msg)
+            raise FileNotFoundError(msg)
+
+    @staticmethod
+    def _find_binary():
+        if os.path.isfile(default_ultrahdr_app_path) and os.access(default_ultrahdr_app_path, os.X_OK):
+            return default_ultrahdr_app_path
+        return shutil.which(default_ultrahdr_app_bin)
 
     def uhdr_process(self, image, gainmap_file, out_file="out.jpeg"):
         if isinstance(image, str):
@@ -57,7 +77,7 @@ class UHDRApp:
             logging.warning(
                 f"NumPy Array (certainly from OpenCV) passed to UHDR app wrapper, saving as file - metadata might get lost!"
             )
-            height, width, channels = img.shape
+            height, width, channels = image.shape
             with tempfile.NamedTemporaryFile(mode="wb", suffix=".jpg", delete=False, dir=os.getcwd()) as sdr:
                 logging.info(f"Saving NumPy Image to {sdr.name}")
                 cv.imwrite(sdr.name, image)
@@ -130,6 +150,10 @@ class UHDRApp:
 
     @staticmethod
     def init_docker():
+        # Imported lazily so that local (CLI) mode works without the
+        # 'docker' python package and without a running daemon.
+        import docker
+
         client = None
         try:
             client = docker.from_env()
@@ -142,6 +166,6 @@ class UHDRApp:
             local_images =  client.images.list(filters={"reference": f"{repo}/{image[0]}"})
             if len(local_images) < 1:
                 client.images.pull(f"{repo}/{image[0]}", tag=tag)
-        except:
-            logging.warning("Couldn't connect to docker")
+        except Exception as e:
+            logging.warning(f"Couldn't connect to docker: {e}")
         return client

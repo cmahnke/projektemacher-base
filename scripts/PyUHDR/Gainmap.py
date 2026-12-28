@@ -25,8 +25,10 @@ class GainmapPreprocessing:
     def white_balance(img, balancer="simple"):
         if balancer == "simple":
             wb = cv.xphoto.createSimpleWB()
-        elif balencer == "grayworld":
+        elif balancer == "grayworld":
             wb = cv.xphoto.createGrayworldWB()
+        else:
+            raise ValueError(f"Unknown white balancer '{balancer}'")
         return wb.balanceWhite(img)
 
     def invert(img):

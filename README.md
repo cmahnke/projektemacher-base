@@ -24,6 +24,9 @@ Currently available:
   deprecation and fix notes from
   [bep/myhugofixer](https://github.com/bep/myhugofixer), covering deprecated
   config keys, page/site methods and template functions
+* `pyuhdr` — converts SDR images to UltraHDR JPEGs (gainmap) via
+  `scripts/PyUHDR`/`scripts/enhance_image.py`, with Docker-free
+  auto-detection of a local `ultrahdr_app` binary
 
 Agent tools only discover skills at a project's root, not inside the theme
 directory, so link or copy them into the site (paths relative to the site
@@ -33,10 +36,12 @@ root):
 # Claude Code
 mkdir -p .claude/skills
 ln -s ../../themes/projektemacher-base/skills/add-wikidata .claude/skills/add-wikidata
+ln -s ../../themes/projektemacher-base/skills/pyuhdr .claude/skills/pyuhdr
 
 # opencode
 mkdir -p .opencode/skill
 ln -s ../../themes/projektemacher-base/skills/add-wikidata .opencode/skill/add-wikidata
+ln -s ../../themes/projektemacher-base/skills/pyuhdr .opencode/skill/pyuhdr
 ```
 
 Instead of the symlinks, the `skills/` directory can also be copied into
@@ -255,6 +260,23 @@ Run it before building — sites consuming the theme as a submodule use
 `scripts/init/get-fonts.sh` instead. See `Upgrade.md` ("Upgrading fonts to the
 npm (Fontsource) based system") for the integration options and the SCSS
 migration guide.
+
+## UltraHDR images (PyUHDR)
+
+`scripts/PyUHDR` turns SDR JPEGs into UltraHDR JPEGs (gainmap) using
+`ultrahdr_app`; the CLI entry point is `scripts/enhance_image.py`, run from
+the input image's directory:
+
+```
+python3 scripts/enhance_image.py --input photo.jpg --output photo-hdr.jpg
+```
+
+A local `ultrahdr_app` binary is used directly when present (macOS:
+`brew install libultrahdr`); Docker is only a fallback. See
+[scripts/PyUHDR/README.md](scripts/PyUHDR/README.md) for installation
+(including the Docker-free setup), the Python API and the gainmap pipeline
+options, and the `pyuhdr` agent skill above for invoking it via a coding
+agent.
 
 ## i18n language files (IMPORTANT: run before building)
 
