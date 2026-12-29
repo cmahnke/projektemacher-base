@@ -5,7 +5,10 @@ example site itself is never modified.
 """
 
 import sys, os, shutil, tempfile, subprocess
+import xml.etree.ElementTree as ET
 from pathlib import Path
+
+from PIL import Image
 
 repoRoot = Path(__file__).parents[2]
 exampleSite = repoRoot / "exampleSite"
@@ -40,6 +43,7 @@ previewTemplate = """<?xml version="1.0" encoding="UTF-8"?>
     </style>
   </defs>
   <text id="text-container" xml:space="preserve" style="shape-inside:url(#textbox);font-size:80px;line-height:1.25;font-family:Nunito;text-align:center;white-space:pre;fill:#000000;"></text>
+  <image id="preview-image" x="100" y="100" width="400" height="300" />
 </svg>
 """
 
@@ -47,7 +51,8 @@ previewConfig = """[params]
   [params.preview]
     outputPrefix = "ogPreview"
     format = "svg"
-    source = "overlay"
+    source = "image"
+    image = "preview.png"
 
     [params.preview.size]
       height = 630
@@ -56,6 +61,7 @@ previewConfig = """[params]
     [params.preview.svg]
       template = "./Source Files/Other/preview-template.svg"
       removeMissing = true
+      scale = "width"
 """
 
 
@@ -75,6 +81,7 @@ def testPreview():
         (tmp / "content" / "medium-title" / "index.md").write_text(
             "---\ntitle: Dieses ist ein deutlich längerer Titel für einen Blogartikel über die Digitalisierung\n---\n"
         )
+        Image.new("RGB", (200, 100), "white").save(tmp / "content" / "short-title" / "preview.png")
         (tmp / "config" / "_default").mkdir(parents=True)
         (tmp / "config" / "_default" / "config.toml").write_text(previewConfig)
         (tmp / "Source Files" / "Other").mkdir(parents=True)
@@ -112,6 +119,20 @@ def testPreview():
         if exampleSVG.exists():
             content = exampleSVG.read_text()
             check("example site title was set", "Developing shortcodes" in content)
+
+        if shortSVG.exists():
+            image = ET.parse(shortSVG).find(".//*[@id='preview-image']")
+            check("preview scales to the configured width", abs(float(image.get("width")) - 400) < 0.001)
+            check("preview height keeps its aspect ratio", abs(float(image.get("height")) - 200) < 0.001)
+            check("preview is vertically centred", abs(float(image.get("y")) - 150) < 0.001)
+
+        (tmp / "config" / "_default" / "config.toml").write_text(previewConfig.replace('scale = "width"', 'scale = "height"'))
+        result = runScript(repoRoot / "scripts" / "preview.py", tmp)
+        check("preview.py supports height scaling", result.returncode == 0)
+        if shortSVG.exists():
+            image = ET.parse(shortSVG).find(".//*[@id='preview-image']")
+            check("height scaling keeps its aspect ratio", abs(float(image.get("width")) - 600) < 0.001)
+            check("height scaling is horizontally centred", abs(float(image.get("x")) - 0) < 0.001)
 
 
 def testCalendar():

@@ -283,8 +283,6 @@ def drawSVG(title, post, lang, outFile, config):
     else:
         cprint("Image '{}' dosn't exit, ignoring".format(previewImg), "red")
 
-    # TODO: This currently only scales to width
-    # TODO: This currenly only centres
     if previewImg != "" and previewElem is not None and "scale" in config["svg"]:
         try:
             img = loadPILImage(previewImg)
@@ -299,14 +297,25 @@ def drawSVG(title, post, lang, outFile, config):
             return
         imgWidth, imgHeight = img.size
 
+        boxX = float(previewElem.get("x", 0))
+        boxY = float(previewElem.get("y", 0))
+        boxWidth = float(previewElem.get("width"))
+        boxHeight = float(previewElem.get("height"))
+
         if config["svg"]["scale"] == "width":
-            scale = int(previewElem.get("height")) / imgHeight
-            scaleWidth = imgWidth * scale
-            scaleX = int(previewElem.get("x")) + (int(previewElem.get("width")) - scaleWidth) / 2
-            previewElem.set("x", str(scaleX))
-            previewElem.set("width", str(scaleWidth))
+            scale = boxWidth / imgWidth
         elif config["svg"]["scale"] == "height":
-            raise NotImplementedError
+            scale = boxHeight / imgHeight
+        else:
+            scale = None
+
+        if scale is not None:
+            scaledWidth = imgWidth * scale
+            scaledHeight = imgHeight * scale
+            previewElem.set("x", str(boxX + (boxWidth - scaledWidth) / 2))
+            previewElem.set("y", str(boxY + (boxHeight - scaledHeight) / 2))
+            previewElem.set("width", str(scaledWidth))
+            previewElem.set("height", str(scaledHeight))
 
     # Update text
     textElem = svgTree.findall(".//*[@id = 'text-container']", namespaces)[0]
