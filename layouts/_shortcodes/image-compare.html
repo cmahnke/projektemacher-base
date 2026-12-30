@@ -11,6 +11,26 @@ TODO: Add options for caption position and visibility
 {{- $defaultWidth := 1280 -}}
 {{- $origin := printf "shortcodes/image-compare %s" .Page.RelPermalink -}}
 {{- $format := partial "functions/images/format.html" (dict "name" "image-compare" "params" .Params "default" "") -}}
+{{- /* Opt-in opacity mode: presence of opacity2 (fraction 0..1 for image2)
+       switches from the clip slider to a crossfade slider. Without it the
+       markup below is exactly the previous clip slider. */ -}}
+{{- $opacity2 := "" -}}
+{{- if isset .Params "opacity2" -}}
+  {{- $raw := printf "%v" (index .Params "opacity2") -}}
+  {{- if findRE `^-?(?:\d+(?:\.\d*)?|\.\d+)$` $raw -}}
+    {{- $value := float $raw -}}
+    {{- if lt $value 0.0 -}}
+      {{- warnf "[%s] opacity2=%q is out of range 0..1, clamped to 0" $origin $raw -}}
+      {{- $value = 0.0 -}}
+    {{- else if gt $value 1.0 -}}
+      {{- warnf "[%s] opacity2=%q is out of range 0..1, clamped to 1" $origin $raw -}}
+      {{- $value = 1.0 -}}
+    {{- end -}}
+    {{- $opacity2 = printf "%g" $value -}}
+  {{- else -}}
+    {{- warnf "[%s] opacity2=%q is not a number 0..1, ignoring it" $origin $raw -}}
+  {{- end -}}
+{{- end -}}
 
 
 {{- $image1 := "" -}}
@@ -39,6 +59,30 @@ TODO: Add options for caption position and visibility
   {{- $caption2 = . -}}
 {{- end -}}
 
+{{- if ne $opacity2 "" -}}
+  {{- $sliderLabel := $caption2 | plainify -}}
+  {{- if eq $sliderLabel "" -}}
+    {{- $sliderLabel = $caption1 | plainify -}}
+  {{- end -}}
+  {{- if eq $sliderLabel "" -}}
+    {{- $sliderLabel = "Opacity" -}}
+  {{- end -}}
+<div class="compare compare--opacity script" id="{{ $id }}" data-image-compare-opacity>
+  <figure class="first">
+    <img width="100%" src="{{ $image1.RelPermalink }}" alt="{{ $caption1 }}">
+    {{- if ne $caption1 "" -}}
+      <figcaption>{{ $caption1 | safeHTML }}</figcaption>
+    {{- end -}}
+  </figure>
+  <figure class="second">
+    <img width="100%" src="{{ $image2.RelPermalink }}" alt="{{ $caption2 }}" style="opacity: {{ $opacity2 }}">
+    {{- if ne $caption2 "" -}}
+      <figcaption>{{ $caption2 | safeHTML }}</figcaption>
+    {{- end -}}
+  </figure>
+  <input class="image-compare-opacity-slider" type="range" min="0" max="1" step="0.01" value="{{ $opacity2 }}" aria-label="{{ $sliderLabel }}">
+</div>
+{{- else -}}
 <img-comparison-slider class="compare script" id="{{ $id }}">
   <figure slot="first" class="first">
     <img width="100%" src="{{ $image1.RelPermalink }}" alt="{{ $caption1 }}">
@@ -53,6 +97,7 @@ TODO: Add options for caption position and visibility
     {{- end -}}
   </figure>
 </img-comparison-slider>
+{{- end -}}
 
 {{- define "_partials/shortcodes/image-compare-metadata.html" -}}
   {{- (dict "css" slice "js" (slice "ts/image-compare.ts") "scss" (slice "scss/image-compare.scss")) | jsonify -}}
