@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+	<channel>
+		<title>Projektemacher Base Vorlage on Projektemacher Theme</title>
+		<link>https://cmahnke.github.io/projektemacher-base/de/</link>
+		<description>Recent content in Projektemacher Base Vorlage on Projektemacher Theme</description>
+		<generator>Hugo</generator>
+		<language>en</language>
+		
+			<managingEditor>mail@christianmahnke.de (Christian Mahnke)</managingEditor>
+		
+		
+			<webMaster>mail@christianmahnke.de (Christian Mahnke)</webMaster>
+		
+		
+		
+			<atom:link href="https://cmahnke.github.io/projektemacher-base/de/index.xml" rel="self" type="application/rss+xml" />
+			<item>
+				<title>Barrierefreiheitserklärung</title>
+				<link>https://cmahnke.github.io/projektemacher-base/de/accessibility/</link>
+				<pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><author>mail@christianmahnke.de (Christian Mahnke)</author>
+				<guid>https://cmahnke.github.io/projektemacher-base/de/accessibility/</guid>
+				<description>&lt;p&gt;Stand: 1. Dezember 2026&lt;/p&gt;&#xA;&lt;p&gt;Der Betreiber dieser Website ist bemüht, die Website barrierefrei zugänglich zu machen. Als rein privates, nicht-kommerzielles Projekt besteht keine gesetzliche Pflicht zur Veröffentlichung einer Barrierefreiheitserklärung; diese Erklärung wird freiwillig bereitgestellt.&lt;/p&gt;&#xA;&lt;h2 id=&#34;beschreibung-der-website&#34;&gt;Beschreibung der Website&lt;/h2&gt;&#xA;&lt;p&gt;Diese Erklärung bezieht sich auf Websites, die mit dem Projektemacher Base Theme erstellt werden (Hugo-Theme für Blogs und Dokumentationsseiten) sowie auf die mitgelieferte Beispielsite.&lt;/p&gt;&#xA;&lt;h2 id=&#34;konformitätsstatus&#34;&gt;Konformitätsstatus&lt;/h2&gt;&#xA;&lt;p&gt;Diese Website ist &lt;strong&gt;teilweise barrierefrei&lt;/strong&gt;. Das bedeutet: Ein Großteil der Inhalte erfüllt die Anforderungen, einzelne Bereiche weisen noch Barrieren auf.&lt;/p&gt;</description>
+			</item>
+	</channel>
+</rss>
