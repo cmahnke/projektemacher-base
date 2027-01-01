@@ -96,7 +96,13 @@ other = "Empfohlen"
 [photo]
 other = "Foto"
 
+[Photo]
+other = "Foto"
+
 [drawing]
+other = "Zeichnung"
+
+[Drawing]
 other = "Zeichnung"
 
 [digitalImages]

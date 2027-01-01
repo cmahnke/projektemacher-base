@@ -96,7 +96,13 @@ other = "Featured"
 [photo]
 other = "Photo"
 
+[Photo]
+other = "Photo"
+
 [drawing]
+other = "Drawing"
+
+[Drawing]
 other = "Drawing"
 
 [digitalImages]
